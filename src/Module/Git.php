@@ -86,6 +86,10 @@ class Git extends Base
                 ['action' => 'store_true', 'help' => 'Clone missing repositories after detection.']
             ),
             new Option(
+                '--include-archived',
+                ['action' => 'store_true', 'help' => 'Include archived repositories in the checkout catalog.']
+            ),
+            new Option(
                 '--all-repos',
                 ['action' => 'store_true', 'help' => 'Apply operation to all repositories in checkout directory.']
             ),
@@ -158,6 +162,9 @@ BASIC USAGE:
     Clones all repositories from the horde GitHub organization. If a repository
     already exists locally, it will be updated (fetch + rebase).
 
+    Archived repositories are omitted from repos.json by default. Use
+    --include-archived to include them in the catalog.
+
 DETECT MISSING REPOSITORIES:
     horde-components github-clone-org --detect-differences
 
@@ -210,6 +217,9 @@ Synchronize repositories (fetch, rebase, analyze)
 Preview sync operations without executing
     horde-components git sync --all-repos --pretend
 
+Remove archived repositories from the local checkout
+    horde-components git prune-archived-repos
+
 SINGLE COMPONENT OPERATIONS:
 
 Clone a component from an online repo
@@ -253,6 +263,7 @@ NOTE: --all-repos and --pattern are mutually exclusive.
             '--git-bin' => 'Path to git binary',
             '--detect-differences' => 'Detect differences between GitHub and local repositories',
             '--sync' => 'Clone missing repositories after detection',
+            '--include-archived' => 'Include archived repositories in the checkout catalog',
             '--all-repos' => 'Apply operation to all repositories in checkout directory',
             '--pattern' => 'Filter repositories by glob pattern',
         ];
@@ -273,6 +284,25 @@ NOTE: --all-repos and --pattern are mutually exclusive.
         $effectiveConfig = $this->dependencies->get(ConfigProviderFactory::class)->createDefault();
         $output = $this->dependencies->get(Output::class);
         $gitHelper = $this->dependencies->get(GitHelper::class);
+
+        if (isset($arguments[0]) && $arguments[0] === 'git'
+            && isset($arguments[1]) && $arguments[1] === 'prune-archived-repos') {
+            $authentication = $this->dependencies->get(AuthenticationFactory::class);
+            $gitHelper = $gitHelper->withGitHubAuthentication($authentication, $output);
+            $checkoutDir = $this->dependencies->get(GitCheckoutDirectory::class);
+
+            $runner = new RunnerGithub(
+                $effectiveConfig,
+                $arguments,
+                $options,
+                $output,
+                $gitHelper,
+                $authentication,
+                $checkoutDir
+            );
+            $runner->run();
+            return true;
+        }
 
         // Handle github-clone-org and github commands
         if ((isset($arguments[0]) && $arguments[0] == 'github-clone-org')

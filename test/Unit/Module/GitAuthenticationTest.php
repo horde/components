@@ -86,6 +86,138 @@ class GitAuthenticationTest extends TestCase
         ];
     }
 
+    #[DataProvider('archivedOptions')]
+    public function testCloneOrgCatalogArchivedRepositoriesAccordingToOption(array $options, array $expectedRepos): void
+    {
+        $directory = sys_get_temp_dir() . '/components-clone-archived-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+
+        $authentication = $this->createPartialMock(
+            AuthenticationFactory::class,
+            ['hasGitHubAppAuth', 'createConfig', 'createClient']
+        );
+        $authentication->expects($this->once())->method('hasGitHubAppAuth')->willReturn(false);
+        $authentication->expects($this->once())->method('createConfig')
+            ->willReturn(new GithubApiConfig(accessToken: 'test-token'));
+        $client = $this->createStub(GithubApiClient::class);
+        $client->method('listRepositoriesInOrganization')->willReturn(new GithubRepositoryList([
+            [
+                'name' => 'active',
+                'full_name' => 'horde/active',
+                'clone_url' => 'https://github.com/horde/active.git',
+                'archived' => false,
+            ],
+            [
+                'name' => 'archived',
+                'full_name' => 'horde/archived',
+                'clone_url' => 'https://github.com/horde/archived.git',
+                'archived' => true,
+            ],
+        ]));
+        $authentication->expects($this->once())->method('createClient')->willReturn($client);
+
+        $output = $this->createStub(Output::class);
+        $git = $this->createMock(GitHelper::class);
+        $git->expects($this->once())->method('withGitHubAuthentication')
+            ->with($authentication, $output)->willReturnSelf();
+        $git->expects($this->exactly(2))->method('workflowClone')->willReturn(true);
+        $injector = $this->injector($directory, $authentication, $output, $git);
+
+        try {
+            $this->assertTrue((new Git($injector))->handle($options, ['github-clone-org']));
+            $catalog = json_decode((string) file_get_contents($directory . '/repos.json'), true);
+            $this->assertSame($expectedRepos, array_keys($catalog));
+        } finally {
+            unlink($directory . '/repos.json');
+            rmdir($directory . '/horde/active');
+            rmdir($directory . '/horde/archived');
+            rmdir($directory . '/horde');
+            rmdir($directory);
+        }
+    }
+
+    public static function archivedOptions(): array
+    {
+        return [
+            'archived excluded by default' => [[], ['horde/active']],
+            'archived excluded when false' => [['include_archived' => false], ['horde/active']],
+            'archived included when requested' => [['include_archived' => true], ['horde/active', 'horde/archived']],
+        ];
+    }
+
+    public function testPruneArchivedReposRemovesOnlyArchivedGitCheckoutsAndCatalogEntries(): void
+    {
+        $directory = sys_get_temp_dir() . '/components-prune-archived-' . bin2hex(random_bytes(6));
+        $archivedDir = $directory . '/horde/archived';
+        $activeDir = $directory . '/horde/active';
+        $nonRepoDir = $directory . '/horde/non-repo';
+        mkdir($archivedDir . '/.git', 0o700, true);
+        file_put_contents($archivedDir . '/work.txt', 'remove');
+        mkdir($activeDir . '/.git', 0o700, true);
+        mkdir($nonRepoDir, 0o700, true);
+        file_put_contents($directory . '/repos.json', json_encode([
+            'horde/archived' => ['path' => $directory],
+            'horde/active' => ['path' => $directory],
+        ]));
+
+        $authentication = $this->createPartialMock(
+            AuthenticationFactory::class,
+            ['hasGitHubAppAuth', 'createConfig', 'createClient']
+        );
+        $authentication->expects($this->once())->method('hasGitHubAppAuth')->willReturn(false);
+        $authentication->expects($this->once())->method('createConfig')
+            ->willReturn(new GithubApiConfig(accessToken: 'test-token'));
+        $client = $this->createStub(GithubApiClient::class);
+        $client->method('listRepositoriesInOrganization')->willReturn(new GithubRepositoryList([
+            [
+                'name' => 'active',
+                'full_name' => 'horde/active',
+                'clone_url' => 'https://github.com/horde/active.git',
+                'archived' => false,
+            ],
+            [
+                'name' => 'archived',
+                'full_name' => 'horde/archived',
+                'clone_url' => 'https://github.com/horde/archived.git',
+                'archived' => true,
+            ],
+        ]));
+        $authentication->expects($this->once())->method('createClient')->willReturn($client);
+
+        $output = $this->createStub(Output::class);
+        $git = $this->createMock(GitHelper::class);
+        $git->expects($this->once())->method('withGitHubAuthentication')
+            ->with($authentication, $output)->willReturnSelf();
+        $injector = $this->injector($directory, $authentication, $output, $git);
+
+        try {
+            $this->assertTrue((new Git($injector))->handle([], ['git', 'prune-archived-repos']));
+            $this->assertDirectoryDoesNotExist($archivedDir);
+            $this->assertDirectoryExists($activeDir);
+            $this->assertDirectoryExists($nonRepoDir);
+            $catalog = json_decode((string) file_get_contents($directory . '/repos.json'), true);
+            $this->assertSame(['horde/active'], array_keys($catalog));
+        } finally {
+            if (is_file($directory . '/repos.json')) {
+                unlink($directory . '/repos.json');
+            }
+            if (is_dir($archivedDir . '/.git')) {
+                rmdir($archivedDir . '/.git');
+            }
+            if (is_file($archivedDir . '/work.txt')) {
+                unlink($archivedDir . '/work.txt');
+            }
+            if (is_dir($archivedDir)) {
+                rmdir($archivedDir);
+            }
+            rmdir($activeDir . '/.git');
+            rmdir($activeDir);
+            rmdir($nonRepoDir);
+            rmdir($directory . '/horde');
+            rmdir($directory);
+        }
+    }
+
     public function testGitSyncUsesAuthenticatedFetchAndStopsOnFailure(): void
     {
         $directory = sys_get_temp_dir() . '/components-sync-auth-' . bin2hex(random_bytes(6));
