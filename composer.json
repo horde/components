@@ -27,7 +27,7 @@
         "release",
         "static site generator"
     ],
-    "time": "2026-11-20",
+    "time": "2026-11-30",
     "repositories": [],
     "require": {
         "horde/horde-installer-plugin": "^2.6 || dev-FRAMEWORK_6_1",

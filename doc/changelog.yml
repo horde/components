@@ -1,4 +1,16 @@
 ---
+1.0.0-RC16:
+  api: 1.0.0-RC16
+  state:
+    release: RC
+    api: RC
+  date: 2026-11-30
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    feat: Use branches.yml instead of hardcoded FRAMEWORK_6_0 for CI scripts
+    fix: Tolerate PHP warnings at the top of feed xml
 1.0.0-RC15:
   api: 1.0.0-RC15
   state:
