@@ -236,7 +236,6 @@ SEE ALSO:
             // Access the private location property via reflection
             $reflection = new ReflectionClass($phpConfigProvider);
             $locationProperty = $reflection->getProperty('location');
-            $locationProperty->setAccessible(true);
             $configFilePath = $locationProperty->getValue($phpConfigProvider);
 
             // Get authentication factory from DI

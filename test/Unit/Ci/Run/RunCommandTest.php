@@ -395,7 +395,6 @@ class RunCommandTest extends TestCase
     public function testAnyLaneHasPhpStanAdvisoryDetectsCapturedAdvisory(): void
     {
         $method = new ReflectionMethod(RunCommand::class, 'anyLaneHasPhpStanAdvisory');
-        $method->setAccessible(true);
 
         // Lane with positive advisory count → true.
         $results = [
@@ -442,7 +441,6 @@ class RunCommandTest extends TestCase
     public function testFormatPhpStanAdvisoryForTableProducesCompactCell(): void
     {
         $method = new ReflectionMethod(RunCommand::class, 'formatPhpStanAdvisoryForTable');
-        $method->setAccessible(true);
 
         // Positive advisory: "+N @ L"
         $this->assertSame(

@@ -160,7 +160,6 @@ class Dependencies
     {
         $reflection = new ReflectionClass($this->dependenciesHelper);
         $outputProperty = $reflection->getProperty('_output');
-        $outputProperty->setAccessible(true);
         return $outputProperty->getValue($this->dependenciesHelper);
     }
 
@@ -179,7 +178,6 @@ class Dependencies
         // Get output
         $reflection = new ReflectionClass($this->dependenciesHelper);
         $outputProperty = $reflection->getProperty('_output');
-        $outputProperty->setAccessible(true);
         $output = $outputProperty->getValue($this->dependenciesHelper);
 
         // Create tree builder
@@ -379,7 +377,6 @@ class Dependencies
         // In production, this would be refactored to use proper DI
         $reflection = new ReflectionClass($this->dependenciesHelper);
         $outputProperty = $reflection->getProperty('_output');
-        $outputProperty->setAccessible(true);
         $output = $outputProperty->getValue($this->dependenciesHelper);
 
         // Create tree builder

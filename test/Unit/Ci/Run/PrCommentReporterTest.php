@@ -622,7 +622,6 @@ class PrCommentReporterTest extends TestCase
     private function summariseReason(string $input): string
     {
         $method = $this->refl->getMethod('summariseReason');
-        $method->setAccessible(true);
         return (string) $method->invoke($this->reporter, $input);
     }
 
@@ -634,7 +633,6 @@ class PrCommentReporterTest extends TestCase
     private function generateQualityMetrics(array $results, array $findingsByTool = [], string $runUrl = ''): string
     {
         $method = $this->refl->getMethod('generateQualityMetrics');
-        $method->setAccessible(true);
         return (string) $method->invoke($this->reporter, $results, $findingsByTool, $runUrl);
     }
 
@@ -646,7 +644,6 @@ class PrCommentReporterTest extends TestCase
     private function generateVersionTable(array $results): string
     {
         $method = $this->refl->getMethod('generateVersionTable');
-        $method->setAccessible(true);
         return (string) $method->invoke($this->reporter, $results);
     }
 

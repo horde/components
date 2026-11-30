@@ -108,7 +108,6 @@ class PhpcsfixerTest extends TestCase
         $task = $this->makeTask();
         $reflection = new ReflectionClass($task);
         $method = $reflection->getMethod('isSuccessExitCode');
-        $method->setAccessible(true);
         return $method->invoke($task, $exitCode, $isDryRun);
     }
 
@@ -117,7 +116,6 @@ class PhpcsfixerTest extends TestCase
         $task = $this->makeTask();
         $reflection = new ReflectionClass($task);
         $method = $reflection->getMethod('isToolingErrorExitCode');
-        $method->setAccessible(true);
         return $method->invoke($task, $exitCode);
     }
 
@@ -130,11 +128,9 @@ class PhpcsfixerTest extends TestCase
         $reflection = new ReflectionClass($task);
 
         $natProp = $reflection->getProperty('nativeResults');
-        $natProp->setAccessible(true);
         $natProp->setValue($task, $native);
 
         $statsProp = $reflection->getProperty('stats');
-        $statsProp->setAccessible(true);
         $statsProp->setValue($task, [
             'files_checked' => 0,
             'files_with_issues' => 0,
@@ -144,7 +140,6 @@ class PhpcsfixerTest extends TestCase
         ]);
 
         $method = $reflection->getMethod('parseResults');
-        $method->setAccessible(true);
         $method->invoke($task);
 
         return $statsProp->getValue($task);

@@ -177,7 +177,6 @@ class PhpstanResolveAnalysisPlanTest extends TestCase
     private function resolveAnalysisPlan(): array
     {
         $method = $this->refl->getMethod('resolveAnalysisPlan');
-        $method->setAccessible(true);
         $result = $method->invoke($this->task, $this->tmpDir);
         $this->assertIsArray($result);
         return $result;
