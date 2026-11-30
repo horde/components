@@ -11,9 +11,9 @@ name: CI
 
 on:
   push:
-    branches: [ FRAMEWORK_6_0 ]
+    branches: {{BRANCHES}}
   pull_request:
-    branches: [ FRAMEWORK_6_0 ]
+    branches: {{BRANCHES}}
   workflow_dispatch:
 
 jobs:

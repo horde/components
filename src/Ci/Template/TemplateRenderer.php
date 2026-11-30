@@ -38,6 +38,8 @@ class TemplateRenderer
      * This version is embedded in generated files and used to detect
      * when components are using outdated templates.
      *
+     * 1.6.0: workflow branch filters now follow data/branches.yml.
+     *
      * 1.5.2: checkout step now sets submodules: recursive.
      *
      * 1.5.1: bootstrap script moved from bin/ci-bootstrap.sh to
@@ -48,7 +50,7 @@ class TemplateRenderer
      *
      * Don't keep an internal changelog, only document the most recent significant changes!
      */
-    private const TEMPLATE_VERSION = '1.5.2';
+    private const TEMPLATE_VERSION = '1.6.0';
 
     /**
      * Constructor.
