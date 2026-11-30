@@ -711,7 +711,6 @@ class SetupCommandTest extends TestCase
         file_put_contents($path . '/.horde.yml', $yaml);
 
         $method = new ReflectionMethod(SetupCommand::class, 'readComponentInfo');
-        $method->setAccessible(true);
         return (array) $method->invoke($this->setupCommand, $path);
     }
 

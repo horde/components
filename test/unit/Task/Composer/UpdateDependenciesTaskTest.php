@@ -384,7 +384,6 @@ class UpdateDependenciesTaskTest extends TestCase
     {
         $reflection = new ReflectionClass($this->task);
         $method = $reflection->getMethod($methodName);
-        $method->setAccessible(true);
         return $method->invokeArgs($this->task, $args);
     }
 }

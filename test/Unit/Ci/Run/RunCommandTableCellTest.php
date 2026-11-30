@@ -165,7 +165,6 @@ class RunCommandTableCellTest extends TestCase
     private function format(?array $result, string $tool): string
     {
         $method = $this->refl->getMethod('formatToolForTable');
-        $method->setAccessible(true);
         return (string) $method->invoke($this->cmd, $result, $tool);
     }
 }
