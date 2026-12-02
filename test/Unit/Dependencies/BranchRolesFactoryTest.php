@@ -115,7 +115,7 @@ class BranchRolesFactoryTest extends TestCase
 
         $roles = (new BranchRolesFactory($this->injectorWithConfig($config)))();
 
-        // The bundled data/branches.yml ships FRAMEWORK_6_0 as the release.
-        $this->assertSame('FRAMEWORK_6_0', $roles->releaseBranch());
+        // The bundled data/branches.yml ships FRAMEWORK_6_1 as the release.
+        $this->assertSame('FRAMEWORK_6_1', $roles->releaseBranch());
     }
 }

@@ -255,10 +255,10 @@ class BranchRoleMapTest extends TestCase
     {
         $map = BranchRoleMap::load();
 
-        $this->assertSame('FRAMEWORK_6_0', $map->release()->name());
+        $this->assertSame('FRAMEWORK_6_1', $map->release()->name());
         $this->assertSame(
-            'FRAMEWORK_5_2',
-            $map->definitionFor('FRAMEWORK_5_2')?->name()
+            'FRAMEWORK_6_0',
+            $map->definitionFor('FRAMEWORK_6_0')?->name()
         );
     }
 }

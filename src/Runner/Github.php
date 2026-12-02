@@ -27,6 +27,7 @@ use Horde\GithubApiClient\GithubApiConfig;
 use Horde\GithubApiClient\GithubOrganizationId;
 use Horde\GithubApiClient\GithubRepository;
 use Horde\Components\RuntimeContext\GitCheckoutDirectory;
+use JsonException;
 
 /**
  * Horde\Components\Runner\Github:: runner for github operations.
@@ -198,7 +199,7 @@ class Github
             }
             try {
                 $catalog = json_decode($catalogJson, true, flags: JSON_THROW_ON_ERROR);
-            } catch (\JsonException $e) {
+            } catch (JsonException $e) {
                 throw new RuntimeException('Could not parse repository catalog: ' . $catalogPath, 0, $e);
             }
             if (!is_array($catalog)) {
@@ -232,7 +233,7 @@ class Github
             if ($catalogChanged) {
                 try {
                     $catalogJson = json_encode($catalog, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
-                } catch (\JsonException $e) {
+                } catch (JsonException $e) {
                     throw new RuntimeException('Could not encode repository catalog: ' . $catalogPath, 0, $e);
                 }
                 if (file_put_contents($catalogPath, $catalogJson) === false) {

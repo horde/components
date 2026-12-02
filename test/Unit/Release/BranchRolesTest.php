@@ -46,9 +46,9 @@ class BranchRolesTest extends TestCase
         // The bundled data/branches.yml ships the live collection map.
         $roles = BranchRoles::load();
 
-        $this->assertSame('FRAMEWORK_6_0', $roles->releaseBranch());
-        $this->assertSame(BranchRoles::ROLE_RELEASE, $roles->roleOf('FRAMEWORK_6_0'));
-        $this->assertSame(BranchRoles::ROLE_SUPPORTED, $roles->roleOf('FRAMEWORK_5_2'));
+        $this->assertSame('FRAMEWORK_6_1', $roles->releaseBranch());
+        $this->assertSame(BranchRoles::ROLE_RELEASE, $roles->roleOf('FRAMEWORK_6_1'));
+        $this->assertSame(BranchRoles::ROLE_SUPPORTED, $roles->roleOf('FRAMEWORK_6_0'));
         $this->assertSame(BranchRoles::ROLE_UNKNOWN, $roles->roleOf('feat/anything'));
     }
 
