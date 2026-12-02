@@ -114,6 +114,9 @@ readonly class WwwSiteConfig
                 : ($config->hasSetting('checkout.dir')
                     ? $config->getSetting('checkout.dir')
                     : null));
+        if ($gitDir !== null && $gitDir !== '') {
+            $gitDir = rtrim($gitDir, '/') ?: '/';
+        }
 
         // Content lives in the horde-web repo's content/pages directory,
         // mirroring dev.horde.org's own content/pages convention.

@@ -85,6 +85,8 @@ class UpdateDependenciesTask extends AbstractTask
             ?? $context->getFact('dependencies.checkout_dir')
             ?? $this->getCheckoutDir();
 
+        $checkoutDir = rtrim((string) $checkoutDir, '/') ?: '/';
+
         // Emit fact for other tasks
         $context->setFact('dependencies.checkout_dir', $checkoutDir);
 

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Horde\Components\Test\Task\Release;
 
+use Horde\Components\Ci\Init\InitCommand;
 use Horde\Components\Ci\Template\TemplateLocator;
 use Horde\Components\Ci\Template\TemplateRenderer;
 use Horde\Components\Component;
@@ -573,6 +574,7 @@ class RefreshCiBootstrapTaskTest extends TestCase
             '{{COMPONENT_NAME}}' => basename($this->tmpDir),
             '{{WORK_DIR}}' => '/tmp/horde-ci',
             '{{COMPONENTS_PHAR_URL}}' => self::TEST_PHAR_URL,
+            '{{BRANCHES}}' => InitCommand::renderBranches(),
         ];
     }
 

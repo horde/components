@@ -179,6 +179,19 @@ class InitCommand
     }
 
     /**
+     * JSON list of the configured branches for the workflow trigger filters.
+     */
+    public static function renderBranches(): string
+    {
+        $branches = array_map(
+            static fn(BranchDefinition $branch): string => $branch->name(),
+            BranchRoleMap::load()->all()
+        );
+
+        return json_encode($branches, JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * Get configuration values.
      *
      * @param string $componentPath Component path
@@ -199,11 +212,7 @@ class InitCommand
         if ($mode === 'github') {
             // GitHub mode configuration
             $config['{{COMPONENTS_PHAR_URL}}'] = $this->getComponentsPharUrl();
-            $branches = array_map(
-                static fn(BranchDefinition $branch): string => $branch->name(),
-                BranchRoleMap::load()->all()
-            );
-            $config['{{BRANCHES}}'] = json_encode($branches, JSON_THROW_ON_ERROR);
+            $config['{{BRANCHES}}'] = self::renderBranches();
         } else {
             // Local mode configuration
             $config['{{LOCAL_COMPONENTS_PATH}}'] = getenv('LOCAL_COMPONENTS_PATH') ?: '${LOCAL_COMPONENTS_PATH}';

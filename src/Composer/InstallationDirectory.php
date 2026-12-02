@@ -11,7 +11,14 @@ use Stringable;
  */
 class InstallationDirectory implements Stringable
 {
-    public function __construct(private string|Stringable $installDir) {}
+    private string $installDir;
+
+    public function __construct(string|Stringable $installDir)
+    {
+        $installDir = (string) $installDir;
+        // Strip trailing slashes but keep a bare root "/"
+        $this->installDir = $installDir === '' ? '' : (rtrim($installDir, '/') ?: '/');
+    }
 
     public function exists()
     {

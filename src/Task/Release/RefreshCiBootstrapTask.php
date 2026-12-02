@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Horde\Components\Task\Release;
 
+use Horde\Components\Ci\Init\InitCommand;
 use Horde\Components\Ci\Template\TemplateLocator;
 use Horde\Components\Ci\Template\TemplateRenderer;
 use Horde\Components\Helper\PlatformResolver;
@@ -681,6 +682,10 @@ class RefreshCiBootstrapTask extends AbstractTask
             $config['{{LOCAL_COMPONENT_PATH}}'] = getenv('LOCAL_COMPONENT_PATH') ?: '${LOCAL_COMPONENT_PATH}';
         } else {
             $config['{{COMPONENTS_PHAR_URL}}'] = $this->getComponentsPharUrl();
+        }
+
+        if ($templateName === 'workflow.yml') {
+            $config['{{BRANCHES}}'] = InitCommand::renderBranches();
         }
 
         return $config;

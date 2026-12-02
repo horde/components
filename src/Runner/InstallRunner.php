@@ -114,7 +114,12 @@ class InstallRunner
             if (($hordeYml['type'] ?? 'library') === 'extension') {
                 continue;
             }
-            $pathRepositoryOptions = ['versions' => [$hordeYml->getComposerName() => $hordeYml->getReleaseVersion()->normalizeComposerVersion()]];
+            try {
+                $pathRepositoryOptions = ['versions' => [$hordeYml->getComposerName() => $hordeYml->getReleaseVersion()->normalizeComposerVersion()]];
+            } catch (Exception $e) {
+                $this->output->warn('Skipping ' . $hordeYmlDir . ': ' . $e->getMessage());
+                continue;
+            }
             $composerJson->getRepositoryList()->ensurePresent(new PathRepositoryDefinition($hordeYmlDir, (object) $pathRepositoryOptions));
         }
         $composerJson->setPreferStable()->setMinimumStability('dev');

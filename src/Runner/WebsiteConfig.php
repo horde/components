@@ -117,6 +117,9 @@ readonly class WebsiteConfig
                 : ($config->hasSetting('checkout.dir')
                     ? $config->getSetting('checkout.dir')
                     : null));
+        if ($gitDir !== null && $gitDir !== '') {
+            $gitDir = rtrim($gitDir, '/') ?: '/';
+        }
 
         // Templates/content now live in the dev.horde.org content repo
         // itself (content/pages), not bundled inside this tool repo. Default

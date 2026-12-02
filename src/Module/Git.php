@@ -365,7 +365,7 @@ NOTE: --all-repos and --pattern are mutually exclusive.
             if ($componentFlag) {
                 // Use -c flag to specify component
                 $componentName = str_contains($componentFlag, '/') ? $componentFlag : 'horde/' . $componentFlag;
-                $singleRepo = $effectiveConfig->getSetting('checkout.dir') . '/' . $componentName;
+                $singleRepo = rtrim((string) $effectiveConfig->getSetting('checkout.dir'), '/') . '/' . $componentName;
 
                 if (!is_dir($singleRepo . '/.git')) {
                     $output->error("Not a git repository: {$singleRepo}");

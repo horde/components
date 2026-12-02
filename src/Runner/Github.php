@@ -80,9 +80,10 @@ class Github
                 ? $this->config->getSetting('git_repo_base')
                 : 'https://github.com/horde/');
 
-        $this->localCheckoutDir = $this->config->hasSetting('checkout.dir')
-            ? $this->config->getSetting('checkout.dir')
+        $localCheckoutDir = $this->config->hasSetting('checkout.dir')
+            ? (string) $this->config->getSetting('checkout.dir')
             : (string) $this->gitCheckoutDirectory;
+        $this->localCheckoutDir = rtrim($localCheckoutDir, '/') ?: '/';
     }
 
     public function run(): void

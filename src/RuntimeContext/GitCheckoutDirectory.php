@@ -18,7 +18,14 @@ use Horde\Components\Component\ComponentDirectory;
  */
 class GitCheckoutDirectory implements Stringable
 {
-    public function __construct(private string|Stringable $path) {}
+    private string $path;
+
+    public function __construct(string|Stringable $path)
+    {
+        $path = (string) $path;
+        // Strip trailing slashes but keep a bare root "/"
+        $this->path = $path === '' ? '' : (rtrim($path, '/') ?: '/');
+    }
 
     public function exists()
     {
