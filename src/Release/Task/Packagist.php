@@ -166,7 +166,7 @@ class Packagist extends Base
      * there is no published way of programmatically adding packages
      *
      * @param array                     $options Additional options.
-     * @param Horde\Components\Component\Base $package The package to check
+     * @param \Horde\Components\Component\Base $package The package to check
      *
      * @return bool True if the package exists
      */

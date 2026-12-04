@@ -18,6 +18,7 @@ namespace Horde\Components\Component;
 use Horde\Components\Component\Factory;
 use Horde\Components\Exception;
 use Horde\Components\Exception\Pear as ExceptionPear;
+use Horde\Components\Helper\Commit as HelperCommit;
 use Horde\Components\Helper\Composer as HelperComposer;
 use Horde\Components\Helper\Root as HelperRoot;
 use Horde\Components\Helper\Version as HelperVersion;
@@ -116,7 +117,7 @@ class Source extends Base
     {
         $version = $this->getHordeYml()['version']['release'] ?? null;
         if (!is_string($version) || $version === '') {
-            throw new \Horde\Components\Exception('No release version found in .horde.yml');
+            throw new Exception('No release version found in .horde.yml');
         }
         return $version;
     }
@@ -1030,7 +1031,8 @@ class Source extends Base
      */
     public function tag($tag, $message, $commit): string
     {
-        return $commit->tag($tag, $message, $this->directory) ?? '';
+        $commit->tag($tag, $message, $this->directory);
+        return '';
     }
 
     /**

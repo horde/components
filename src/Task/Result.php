@@ -93,11 +93,12 @@ class Result
      * Create a skipped result.
      *
      * @param string $reason Skip reason
+     * @param array $metadata Optional result metadata
      * @return self
      */
-    public static function skipped(string $reason): self
+    public static function skipped(string $reason, array $metadata = []): self
     {
-        return new self(Status::SKIPPED, $reason, 0, 0, []);
+        return new self(Status::SKIPPED, $reason, 0, 0, $metadata);
     }
 
     /**

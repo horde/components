@@ -2,6 +2,8 @@
 
 namespace Horde\Components\Application;
 
+use Horde\Cli\Cli as HordeCli;
+
 class Cli
 {
     public function __construct(

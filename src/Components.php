@@ -362,10 +362,9 @@ This is a list of available actions (use "help ACTION" to get additional informa
     {
         $actions = [];
         foreach ($modular->getModules() as $module) {
-            $actions = array_merge(
-                $actions,
-                $modular->getProvider()->getModule($module)->getActions()
-            );
+            /** @var Module $moduleInstance */
+            $moduleInstance = $modular->getProvider()->getModule($module);
+            $actions = array_merge($actions, $moduleInstance->getActions());
         }
         return ['list' => $actions, 'missing_argument' => ['help']];
     }

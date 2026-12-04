@@ -90,8 +90,8 @@ class HordeYml extends ArrayObject implements Wrapper, Stringable
     public function setLicense(License $license): void
     {
         $this->hordeYmlFile->setLicense(
-            $license->getIdentifier(),
-            $license->getUri()
+            $license->identifier,
+            $license->uri
         );
         $this->refreshArray();
     }

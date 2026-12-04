@@ -94,7 +94,7 @@ class UpdateChangelogTimestampTask extends AbstractTask
 
         try {
             // Get the changelog helper
-            $helper = $component->getFactory()->createChangelog($component);
+            $helper = new ChangeLogHelper($component);
 
             // Get the changelog file path
             $changelogFile = $helper->changelogFileExists();

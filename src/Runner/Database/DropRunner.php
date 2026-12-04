@@ -236,7 +236,7 @@ class DropRunner
         $failed = 0;
 
         foreach ($tables as $table) {
-            $this->output->plain("Dropping: {$table}...", false);
+            $this->output->plain("Dropping: {$table}...");
 
             if ($manager->dropTable($table)) {
                 $this->output->ok(' ✓');

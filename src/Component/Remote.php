@@ -105,7 +105,7 @@ class Remote extends Base
         $previousVersion = null;
         $currentVersion = $this->getVersion();
         $currentState = $this->getState();
-        $releases = $this->_remote->getReleases();
+        $releases = $this->_remote->getReleases($this->getName());
         $versions = $releases->listReleases();
         usort($versions, 'version_compare');
         foreach ($versions as $version) {

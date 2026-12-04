@@ -314,7 +314,6 @@ class GitHubReleaseCreator
      * Upload file as asset to GitHub release
      *
      * @param string $localDir The local directory path of the component
-     * @param int $releaseId GitHub release ID
      * @param string $filePath Local file path
      * @param string $assetName Asset filename (for GitHub)
      * @param string $contentType MIME type

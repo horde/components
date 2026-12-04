@@ -187,26 +187,11 @@ class Pullrequest
         // Calculate available space for variable columns
         $available = $terminalWidth - $idWidth - $ciWidth - $spacing;
 
-        // Start with minimum widths
-        $authorWidth = $minAuthor;
-        $branchWidth = $minBranch;
-        $titleWidth = $minTitle;
-
-        // Try to allocate preferred widths if we have space
-        if ($available >= $prefAuthor + $prefBranch + $minTitle) {
-            $authorWidth = $prefAuthor;
-            $branchWidth = $prefBranch;
-            $titleWidth = $available - $prefAuthor - $prefBranch;
-        } elseif ($available >= $minAuthor + $minBranch + $minTitle) {
-            // Scale proportionally from minimum to preferred
-            $remaining = $available - $minAuthor - $minBranch - $minTitle;
-            $authorWidth = $minAuthor + (int) ($remaining * 0.2);
-            $branchWidth = $minBranch + (int) ($remaining * 0.3);
-            $titleWidth = $available - $authorWidth - $branchWidth;
-        } else {
-            // Terminal too narrow, use minimums
-            $titleWidth = max($minTitle, $available - $minAuthor - $minBranch);
-        }
+        // The terminal width is clamped to at least 80 columns above, so the
+        // available space always fits the preferred widths.
+        $authorWidth = $prefAuthor;
+        $branchWidth = $prefBranch;
+        $titleWidth = $available - $prefAuthor - $prefBranch;
 
         // Ensure title gets any extra space
         $titleWidth = max($titleWidth, $minTitle);

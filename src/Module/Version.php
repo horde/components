@@ -25,6 +25,7 @@ use Horde\Components\Helper\Git;
 use Horde\Version\RelaxedSemanticVersion;
 use Horde\Version\InvalidVersionException;
 use Phar;
+use Throwable;
 
 /**
  * Display version information for horde-components tool and UUT.
@@ -164,6 +165,11 @@ The UUT version is read from the component\'s .horde.yml file.
 
         // Get UUT version - resolve component from working directory if not provided
         if ($component === null) {
+            // Creating the component source would touch a .horde.yml in any cwd
+            if (!is_file(getcwd() . '/.horde.yml')) {
+                $output->warn('UUT Version: Not available (No component found in current directory)');
+                return true;
+            }
             try {
                 $componentDirectory = new ComponentDirectory(new CurrentWorkingDirectory());
                 $component = $this->dependencies
@@ -251,7 +257,7 @@ The UUT version is read from the component\'s .horde.yml file.
         try {
             $version = $component->getVersion();
             return $version;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             throw new Exception('Could not read component version: ' . $e->getMessage());
         }
     }

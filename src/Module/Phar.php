@@ -107,7 +107,7 @@ BUILD COMMAND:
 
     Prerequisites:
     - box.json.dist must exist in component directory
-    - Box utility must be installed: composer global require humbug/box
+    - Box utility ("box" or "box.phar") must be in PATH: composer global require humbug/box
     - Component must be in a clean state (all changes committed)
 
     Options:
@@ -235,8 +235,7 @@ SEE ALSO:
         // Create task context
         $context = new Context(
             $component,
-            $options,
-            getcwd()
+            $options
         );
 
         if ($subcommand === 'build') {

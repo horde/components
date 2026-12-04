@@ -14,7 +14,8 @@ namespace Horde\Components;
 
 use Horde\Components\Release\Tasks as ReleaseTasks;
 use Horde\Components\Runner\Change as RunnerChange;
-use Horde\Components\Runner\CiPrebuild as RunnerCiPrebuilt;
+use Horde\Components\Runner\CiPrebuild as RunnerCiPrebuild;
+use Horde\Components\Runner\Dependencies as RunnerDependencies;
 use Horde\Components\Runner\CiSetup as RunnerCiSetup;
 use Horde\Components\Runner\Composer as RunnerComposer;
 use Horde\Components\Runner\Distribute as RunnerDistribute;
@@ -163,6 +164,15 @@ interface Dependencies extends ContainerInterface
      * @return RunnerDependencies The fetch handler.
      */
     public function getRunnerDependencies();
+
+    /**
+     * Create a RunnerDependencies with a specific component and options.
+     *
+     * @param Component $component The component
+     * @param array $options CLI options
+     * @return RunnerDependencies The dependency handler
+     */
+    public function createRunnerDependencies(Component $component, array $options): RunnerDependencies;
 
     /**
      * Returns the installer for a package.

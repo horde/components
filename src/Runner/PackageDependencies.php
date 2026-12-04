@@ -268,6 +268,14 @@ class PackageDependencies
         return new class ($componentPath) implements \Horde\Components\Component {
             public function __construct(private string $path) {}
 
+            public function getWrapper($file)
+            {
+                throw new \RuntimeException('not supported');
+            }
+            public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
+            {
+                throw new \RuntimeException('not supported');
+            }
             public function getComponentDirectory(): string
             {
                 return $this->path;

@@ -35,7 +35,7 @@ class PhpConfigFileProvider implements ConfigProvider
             mkdir($path, 0o700, true);
         }
         if (!file_exists($location)) {
-            $this->writeToDisk($location);
+            $this->writeToDisk();
         }
         if (is_readable($location)) {
             $conf = [];

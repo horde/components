@@ -62,7 +62,7 @@ abstract class Base implements Config
      * @param string $key   The option to set.
      * @param string $value The value of the option.
      */
-    public function setOption($key, $value)
+    public function setOption($key, $value): void
     {
         $this->_options[$key] = $value;
     }
@@ -72,7 +72,7 @@ abstract class Base implements Config
      *
      * @return array
      */
-    public function getOptions()
+    public function getOptions(): array
     {
         return $this->_options;
     }
@@ -108,7 +108,7 @@ abstract class Base implements Config
      *
      * @param string $element The element to unshift.
      */
-    public function unshiftArgument($element)
+    public function unshiftArgument($element): void
     {
         array_unshift($this->_arguments, $element);
     }
@@ -118,7 +118,7 @@ abstract class Base implements Config
      *
      * @return array An array of arguments.
      */
-    public function getArguments()
+    public function getArguments(): array
     {
         return $this->_arguments;
     }
@@ -129,7 +129,7 @@ abstract class Base implements Config
      * @deprecated
      * @param Component $component The path to the component directory.
      */
-    public function setComponent(Component $component)
+    public function setComponent(Component $component): void
     {
         $this->_component = $component;
     }
@@ -141,7 +141,7 @@ abstract class Base implements Config
      * @return Component The selected component.
      * @throws Exception
      */
-    public function getComponent()
+    public function getComponent(): ?Component
     {
         if ($this->_component === null) {
             throw new Exception(
@@ -157,7 +157,7 @@ abstract class Base implements Config
      * @deprecated
      * @param string $path The path to the component directory.
      */
-    public function setPath($path)
+    public function setPath($path): void
     {
         $this->_path = $path;
     }
@@ -169,7 +169,7 @@ abstract class Base implements Config
      * @deprecated
      * @return string The path to the component directory.
      */
-    public function getPath()
+    public function getPath(): ?string
     {
         return $this->_path;
     }

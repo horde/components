@@ -82,11 +82,17 @@ class BuildPharTask extends AbstractTask
             throw new Exception('box.json.dist not found');
         }
 
-        // Check box utility available
-        $result = $this->shellHelper->run('which box', $componentPath);
-        if ($result->getReturnValue() !== 0) {
+        // Check box utility available, falling back to box.phar
+        $boxBin = null;
+        foreach (['box', 'box.phar'] as $candidate) {
+            if ($this->shellHelper->run('which ' . $candidate, $componentPath)->getReturnValue() === 0) {
+                $boxBin = $candidate;
+                break;
+            }
+        }
+        if ($boxBin === null) {
             throw new Exception(
-                'Box utility not found in PATH. Install with: composer global require humbug/box'
+                "Box utility not found in PATH (tried box, box.phar). Install with: \ncomposer global require humbug/box\nor\nphive install box"
             );
         }
 
@@ -131,7 +137,7 @@ class BuildPharTask extends AbstractTask
                     );
                 }
 
-                $result = $this->shellHelper->run('box compile', $cleanRoom);
+                $result = $this->shellHelper->run($boxBin . ' compile', $cleanRoom);
                 if ($result->getReturnValue() !== 0) {
                     throw new Exception('Failed to build PHAR: ' . $result->getOutputString());
                 }

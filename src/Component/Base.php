@@ -17,6 +17,7 @@ use Horde\Components\Exception\Pear as PearException;
 use Horde\Components\Helper\Commit as HelperCommit;
 use Horde\Components\Helper\Root as HelperRoot;
 use Horde\Components\Pear\Environment as PearEnvironment;
+use Horde\Components\Wrapper\HordeYml as WrapperHordeYml;
 use Horde\Components\Wrapper\PackageXml as WrapperPackageXml;
 use Horde\Http\HordeClientWrapper;
 use Horde\Http\Client\Curl;
@@ -420,9 +421,41 @@ abstract class Base implements Component
     }
 
     /**
+     * Returns the directory of the component.
+     *
+     * @throws Exception If the component type has no local directory.
+     */
+    public function getComponentDirectory(): string
+    {
+        throw new Exception('This component type has no local directory.');
+    }
+
+    /**
+     * Returns a file wrapper.
+     *
+     * @param string $file File wrapper to return.
+     *
+     * @throws Exception If the component type has no file wrappers.
+     */
+    public function getWrapper($file)
+    {
+        throw new Exception('This component type has no file wrappers.');
+    }
+
+    /**
+     * Returns the .horde.yml wrapper.
+     *
+     * @throws Exception If the component type has no .horde.yml.
+     */
+    public function getHordeYml(): WrapperHordeYml
+    {
+        throw new Exception('This component type has no .horde.yml.');
+    }
+
+    /**
      * Return the factory.
      *
-     * @return Horde\Components\Component\Factory The factory.
+     * @return Factory The factory.
      */
     protected function getFactory()
     {

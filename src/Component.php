@@ -15,6 +15,7 @@ use Horde\Components\Component\DependencyList;
 use Horde\Components\Helper\Commit as HelperCommit;
 use Horde\Components\Helper\Root as HelperRoot;
 use Horde\Components\Pear\Environment as PearEnvironment;
+use Horde\Components\Wrapper\HordeYml as WrapperHordeYml;
 use stdClass;
 
 /**
@@ -218,6 +219,30 @@ interface Component
      * @return array<string> The list of processed files.
      */
     public function currentSentinel($changes, $app, $options): array;
+
+    /**
+     * Returns the directory of the component.
+     *
+     * @return string The directory name.
+     */
+    public function getComponentDirectory(): string;
+
+    /**
+     * Returns a file wrapper.
+     *
+     * @param string $file File wrapper to return.
+     *
+     * @return mixed The requested file wrapper.
+     * @throws Exception If the component type has no file wrappers.
+     */
+    public function getWrapper($file);
+
+    /**
+     * Returns the .horde.yml wrapper.
+     *
+     * @throws Exception If the component type has no .horde.yml.
+     */
+    public function getHordeYml(): WrapperHordeYml;
 
     /**
      * Tag the component.

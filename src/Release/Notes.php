@@ -19,7 +19,6 @@ use Horde\Components\Helper\Version as HelperVersion;
 use Horde\Components\Output;
 use Horde\Components\Exception;
 use Horde\Components\Util\YamlLoader;
-use Horde;
 use Horde_String;
 use NumberFormatter;
 
@@ -178,7 +177,7 @@ The major changes compared to the %s version %s are:%s',
     public function getBranch(): string
     {
         if (!empty($this->_notes['branch'])
-            && $this->_notes['name'] != Horde::class) {
+            && $this->_notes['name'] != 'Horde') {
             return strtr($this->_notes['branch'], ['Horde ' => 'H']);
         }
         return '';

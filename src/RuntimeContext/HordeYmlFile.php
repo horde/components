@@ -6,7 +6,7 @@ namespace Horde\Components\RuntimeContext;
 
 use Horde\Components\ArgvWrapper;
 use Horde\Components\ConfigProvider\EnvironmentConfigProvider;
-use Horde\Components\Config\Cli as CliConfig;
+use Horde\Components\Config\CliConfig;
 
 /**
  * A component directory is a directory with a .horde.yml file

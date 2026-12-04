@@ -19,7 +19,7 @@ use Horde\Components\Component;
 use Horde\Components\Exception;
 use Horde\Components\Helper\Version as HelperVersion;
 use Horde\Components\Helper\Shell;
-use Horde_Pear_Package_Xml;
+use Horde\Components\Wrapper\PackageXml as WrapperPackageXml;
 use Horde_String;
 
 use function array_walk;
@@ -178,7 +178,7 @@ class ChangeLog
     /**
      * Builds a changelog.yml from an existing package.xml.
      *
-     * @param Horde_Pear_Package_Xml $xml  The package xml handler.
+     * @param WrapperPackageXml $xml  The package xml handler.
      */
     public function migrateToChangelogYml($xml): void
     {
@@ -192,7 +192,7 @@ class ChangeLog
                 $release
             );
             $license = $xml->findNodeRelativeTo('p:license', $release);
-            $licenseUri = ($license !== false) ? $license->getAttribute('uri') : '';
+            $licenseUri = ($license instanceof \DOMElement) ? $license->getAttribute('uri') : '';
             $notes = trim(preg_replace(
                 '/^\* /m',
                 '',
@@ -264,7 +264,7 @@ class ChangeLog
      * Update package.xml file.
      *
      * @param string                 $log  The log entry.
-     * @param Horde_Pear_Package_Xml $xml  The package xml handler.
+     * @param WrapperPackageXml $xml  The package xml handler.
      *
      * @return string  Path to the updated package.xml file.
      */
@@ -280,7 +280,7 @@ class ChangeLog
     /**
      * Updates package.xml from changelog.yml.
      *
-     * @param Horde_Pear_Package_Xml $xml  The package xml handler.
+     * @param WrapperPackageXml $xml  The package xml handler.
      *
      * @return string  Path to the updated package.xml file.
      */
