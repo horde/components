@@ -26,6 +26,8 @@ use Horde\Components\Helper\Shell;
 use Horde\Components\Runner\Git as RunnerGit;
 use Horde\Components\Runner\Github as RunnerGithub;
 use Horde\Components\Runner\GitSyncAll;
+use Horde\Components\Runner\GitNeedsRelease;
+use Horde\Components\Release\Branch\BranchRoleMap;
 use Horde\Components\Output;
 use Horde\Components\Helper\Git as GitHelper;
 use Horde\Components\RuntimeContext\GitCheckoutDirectory;
@@ -217,6 +219,12 @@ Synchronize repositories (fetch, rebase, analyze)
 Preview sync operations without executing
     horde-components git sync --all-repos --pretend
 
+Find release and supported branches with unreleased changes
+    horde-components git needs-release            # Current directory repo
+    horde-components git needs-release -c Data    # Specific component
+    horde-components git needs-release --all-repos
+    horde-components git needs-release --pattern="Cli*"
+
 Remove archived repositories from the local checkout
     horde-components git prune-archived-repos
 
@@ -383,6 +391,53 @@ NOTE: --all-repos and --pattern are mutually exclusive.
             }
 
             $runner->run($dryRun, $pattern, $allRepos, $singleRepo);
+            return true;
+        }
+
+        // Handle git needs-release command
+        if (isset($arguments[0]) && $arguments[0] == 'git'
+            && isset($arguments[1]) && $arguments[1] == 'needs-release') {
+            $checkoutDir = $this->dependencies->get(GitCheckoutDirectory::class);
+            $pattern = isset($options['pattern']) && $options['pattern'] !== '' ? $options['pattern'] : null;
+            $allRepos = isset($options['all_repos']) && $options['all_repos'] === true;
+            $componentFlag = $options['component'] ?? null;
+
+            if ($allRepos && $pattern !== null) {
+                $output->error('--all-repos and --pattern are mutually exclusive');
+                return true;
+            }
+            if ($componentFlag && ($allRepos || $pattern !== null)) {
+                $output->error('-c/--component cannot be used with --all-repos or --pattern');
+                return true;
+            }
+
+            $repos = [];
+            if ($componentFlag) {
+                $componentName = str_contains($componentFlag, '/') ? $componentFlag : 'horde/' . $componentFlag;
+                $repo = rtrim((string) $effectiveConfig->getSetting('checkout.dir'), '/') . '/' . $componentName;
+                if (!is_dir($repo . '/.git')) {
+                    $output->error("Not a git repository: {$repo}");
+                    return true;
+                }
+                $repos[] = $repo;
+            } elseif ($allRepos || $pattern !== null) {
+                foreach ($checkoutDir->getGitDirs() as $componentDir) {
+                    $repoPath = (string) $componentDir;
+                    if ($pattern !== null && !fnmatch($pattern, basename($repoPath))) {
+                        continue;
+                    }
+                    $repos[] = $repoPath;
+                }
+            } else {
+                $cwd = getcwd();
+                if (!$cwd || !is_dir($cwd . '/.git')) {
+                    $output->error('Not in a git repository. Use -c/--component, --all-repos, or --pattern, or run from a repo directory.');
+                    return true;
+                }
+                $repos[] = $cwd;
+            }
+
+            (new GitNeedsRelease(BranchRoleMap::load(), $gitHelper, $output))->run($repos);
             return true;
         }
 
