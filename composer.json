@@ -52,9 +52,6 @@
         "horde/phpconfigfile": "^0.0.1-alpha4 || dev-FRAMEWORK_6_1",
         "psr/log": "*"
     },
-    "require-dev": {
-        "pear/archive_tar": "1.4"
-    },
     "suggest": {
         "horde/test": "^3 || dev-FRAMEWORK_6_1",
         "squizlabs/php_codesniffer": "^3.5",
