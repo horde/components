@@ -13,7 +13,6 @@ namespace Horde\Components\Release\Task;
 
 use Horde\Components\Exception;
 use Horde\Components\Helper\Version as HelperVersion;
-use Archive_Tar;
 use Horde_Http_Exception;
 use Horde_Pear_Remote;
 use Horde_Util;
@@ -59,16 +58,6 @@ class Package extends Base
     public function preValidate($options): array
     {
         $errors = [];
-        $testpkg = Util::getTempFile();
-        $archive = new Archive_Tar($testpkg, 'gz');
-        $archive->addString('a', 'a');
-        $archive->addString('b', 'b');
-        $results = exec('tar tzvf ' . $testpkg . ' 2>&1');
-        // MacOS tar doesn't error out, but only returns the first string (ending in 'a');
-        if (str_contains($results, 'lone zero block') || substr($results, -1, 1) == 'a') {
-            $errors[] = 'Broken Archive_Tar, upgrade first.';
-        }
-
         if (empty($options['releaseserver'])) {
             $errors[] = 'The "releaseserver" option has no value. Where should the release be uploaded?';
         }

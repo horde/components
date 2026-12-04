@@ -251,7 +251,7 @@ The UUT version is read from the component\'s .horde.yml file.
         try {
             $version = $component->getVersion();
             return $version;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             throw new Exception('Could not read component version: ' . $e->getMessage());
         }
     }

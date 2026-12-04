@@ -29,7 +29,9 @@ use RecursiveIteratorIterator;
 /**
  * Build a PHAR archive using Box.
  *
- * Builds PHAR at location specified in box.json.dist (e.g., 'build/horde-components.phar')
+ * Copies the component to a temporary clean room, runs composer install there and
+ * compiles with box. The PHAR is delivered to the location specified in box.json.dist
+ * (e.g., 'build/horde-components.phar') of the original component directory
  * and uploads to GitHub with basename only (e.g., 'horde-components.phar'). Skips if
  * box.json.dist doesn't exist.
  *
@@ -103,36 +105,59 @@ class BuildPharTask extends AbstractTask
             $uploadedFileName = basename($overrideName);
         }
 
-        // Build PHAR
+        // Build PHAR in a clean room so the bundled vendor/ tree is always
+        // a fresh composer install, never whatever happens to be checked out.
         if (!$this->pretend) {
-            // Box does not follow symlinks. Replace symlinked vendor
-            // directories with real copies so they are included in the PHAR.
-            $resolvedSymlinks = $this->resolveVendorSymlinks($componentPath);
-            if ($resolvedSymlinks) {
-                $this->output->info(
-                    'Resolved ' . count($resolvedSymlinks) . ' vendor symlink(s) for PHAR build'
-                );
-            }
-
+            $cleanRoom = sys_get_temp_dir() . '/horde-phar-' . bin2hex(random_bytes(6));
             try {
-                $result = $this->shellHelper->run('box compile', $componentPath);
+                $this->prepareCleanRoom($componentPath, $cleanRoom);
 
+                if (file_exists($cleanRoom . '/composer.json')) {
+                    $this->output->info('Running composer install in clean room');
+                    $result = $this->shellHelper->run(
+                        'composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction 2>&1',
+                        $cleanRoom
+                    );
+                    if ($result->getReturnValue() !== 0) {
+                        throw new Exception('composer install failed: ' . $result->getOutputString());
+                    }
+                }
+
+                // Box does not follow symlinks (e.g. path repositories).
+                $resolvedSymlinks = $this->resolveVendorSymlinks($cleanRoom);
+                if ($resolvedSymlinks) {
+                    $this->output->info(
+                        'Resolved ' . count($resolvedSymlinks) . ' vendor symlink(s) for PHAR build'
+                    );
+                }
+
+                $result = $this->shellHelper->run('box compile', $cleanRoom);
                 if ($result->getReturnValue() !== 0) {
                     throw new Exception('Failed to build PHAR: ' . $result->getOutputString());
                 }
 
-                // Verify PHAR was created
-                if (!file_exists($localPath)) {
-                    throw new Exception("PHAR not found after build: {$localPath}");
+                $builtPath = $cleanRoom . '/' . $localPharFilename;
+                if (!file_exists($builtPath)) {
+                    throw new Exception("PHAR not found after build: {$builtPath}");
+                }
+
+                // Deliver the artifact to the original component's build dir
+                if (!is_dir(dirname($localPath)) && !mkdir(dirname($localPath), 0o755, true)) {
+                    throw new Exception('Cannot create output directory: ' . dirname($localPath));
+                }
+                if (!copy($builtPath, $localPath)) {
+                    throw new Exception("Cannot copy PHAR to {$localPath}");
                 }
 
                 // Quick sanity check: PHAR is valid
-                $result = $this->shellHelper->run("php {$localPath} version 2>&1", $componentPath);
+                $result = $this->shellHelper->run('php ' . escapeshellarg($localPath) . ' version 2>&1', $componentPath);
                 if ($result->getReturnValue() !== 0) {
                     throw new Exception('Built PHAR is not valid/executable');
                 }
             } finally {
-                $this->restoreVendorSymlinks($resolvedSymlinks);
+                if (is_dir($cleanRoom)) {
+                    $this->removeDirectory($cleanRoom);
+                }
             }
         }
 
@@ -214,17 +239,25 @@ class BuildPharTask extends AbstractTask
     }
 
     /**
-     * Restore symlinks after PHAR build.
-     *
-     * @param array<string, string> $resolved Map from resolveVendorSymlinks
+     * Copy the component into a fresh directory, leaving out vendor/ and
+     * build/. .git is kept because box's git-version needs it.
      */
-    private function restoreVendorSymlinks(array $resolved): void
+    private function prepareCleanRoom(string $componentPath, string $cleanRoom): void
     {
-        foreach ($resolved as $linkPath => $target) {
-            if (is_dir($linkPath) && !is_link($linkPath)) {
-                $this->removeDirectory($linkPath);
+        if (!mkdir($cleanRoom, 0o700, true)) {
+            throw new Exception("Cannot create clean room directory: {$cleanRoom}");
+        }
+        foreach (new DirectoryIterator($componentPath) as $item) {
+            if ($item->isDot() || in_array($item->getFilename(), ['vendor', 'build'], true)) {
+                continue;
             }
-            symlink($target, $linkPath);
+            $result = $this->shellHelper->run(
+                'cp -a ' . escapeshellarg($item->getPathname()) . ' ' . escapeshellarg($cleanRoom . '/'),
+                $componentPath
+            );
+            if ($result->getReturnValue() !== 0) {
+                throw new Exception('Failed to copy ' . $item->getFilename() . ' to clean room');
+            }
         }
     }
 

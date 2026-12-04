@@ -114,7 +114,11 @@ class Source extends Base
      */
     public function getVersion(): string
     {
-        return $this->getHordeYml()['version']['release'];
+        $version = $this->getHordeYml()['version']['release'] ?? null;
+        if (!is_string($version) || $version === '') {
+            throw new \Horde\Components\Exception('No release version found in .horde.yml');
+        }
+        return $version;
     }
 
     /**
