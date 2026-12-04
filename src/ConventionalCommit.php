@@ -74,6 +74,7 @@ class ConventionalCommit extends GitCommit
             'perf' => 'patch',
             'refactor' => 'patch',
             'revert' => 'patch',
+            'security' => 'patch',
             'style' => 'subpatch',
             'test' => 'subpatch',
             'major' => 'major',
@@ -103,7 +104,7 @@ class ConventionalCommit extends GitCommit
 
     public static function fromGitCommit(GitCommit $commit): ?ConventionalCommit
     {
-        $regex =  '/^(?P<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test){1}(?P<scope>\([\w\-\.]+\))?(?P<breaking>!)?: (?P<description>.*)\s*/u';
+        $regex =  '/^(?P<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|security|style|test){1}(?P<scope>\([\w\-\.]+\))?(?P<breaking>!)?: (?P<description>.*)\s*/u';
         $res = preg_match($regex, $commit->subject, $matches);
         if ($res == 0) {
             return null;
