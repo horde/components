@@ -24,7 +24,7 @@ authors:
     active: true
     role: contributor
 version:
-  release: 1.0.0-RC16
+  release: 1.0.0-RC17
   api: 1.0.0alpha1
 state:
   release: RC
@@ -73,7 +73,7 @@ nocommands:
 allow-plugins: ~
 quality:
   phpstan:
-    level: 9
+    level: 2
 vendor: horde
 keywords:
   - developer

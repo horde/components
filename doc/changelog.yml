@@ -1,4 +1,20 @@
 ---
+1.0.0-RC17:
+  api: 1.0.0-RC17
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-04
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    feat: new command checks git tree for components which need release
+    fix: ConventionalCommit parser now recognizes "security:"
+    test: Fix unit tests
+    fix: harden against trailing slashes in configured paths
+    chore: remove setAccessible
+    feat: Handle archived repos
 1.0.0-RC16:
   api: 1.0.0-RC16
   state:
