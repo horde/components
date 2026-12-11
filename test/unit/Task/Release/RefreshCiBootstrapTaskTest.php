@@ -612,6 +612,14 @@ class RefreshCiBootstrapTaskTest extends TestCase
         $tmpDir = $this->tmpDir;
         $component = new class ($tmpDir) implements Component {
             public function __construct(private readonly string $dir) {}
+            public function getWrapper($file)
+            {
+                throw new \RuntimeException('not supported');
+            }
+            public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
+            {
+                throw new \RuntimeException('not supported');
+            }
             public function getComponentDirectory(): string
             {
                 return $this->dir;

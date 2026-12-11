@@ -226,6 +226,27 @@ class PlatformResolverTest extends TestCase
         $this->assertSame([['ext-curl', '*']], $entries);
     }
 
+    public function testExtractFromLockIncludesRootPlatformRequirements(): void
+    {
+        // Root require-dev extensions (e.g. ext-calendar) only appear in
+        // the lock's top-level platform-dev block.
+        $lock = json_encode([
+            'packages' => [
+                ['name' => 'a', 'require' => ['ext-curl' => '*']],
+            ],
+            'platform' => ['ext-json' => '*'],
+            'platform-dev' => ['ext-calendar' => '*', 'ext-curl' => '>=1'],
+        ]);
+
+        $entries = $this->resolver->extractFromLock($lock);
+
+        $this->assertSame([
+            ['ext-calendar', '*'],
+            ['ext-curl',     '*'],
+            ['ext-json',     '*'],
+        ], $entries);
+    }
+
     public function testExtractFromLockIgnoresNonPlatformRequires(): void
     {
         $lock = json_encode([

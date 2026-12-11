@@ -243,7 +243,7 @@ class ComposerInstaller
 
         $lines = explode("\n", $normalised);
 
-        foreach ($lines as $line) {
+        foreach ($lines as $idx => $line) {
             $trimmed = trim($line);
             if ($trimmed === '') {
                 continue;
@@ -259,6 +259,9 @@ class ComposerInstaller
             }
             if ($trimmed === '') {
                 continue;
+            }
+            if (stripos($trimmed, 'could not be resolved') !== false) {
+                return $this->collectResolverDetail($lines, $idx);
             }
             if (stripos($trimmed, 'error') !== false
                 || stripos($trimmed, 'failed') !== false
@@ -277,6 +280,28 @@ class ComposerInstaller
         }
 
         return trim((string) end($nonEmpty));
+    }
+
+    /**
+     * Collect the resolver's problem paragraph so the failure reason
+     * (missing ext-*, stability gate, PHP constraint) reaches the log and
+     * {@see classifyError()} instead of only the generic first line.
+     *
+     * @param string[] $lines Normalised output lines
+     * @param int $start Index of the "could not be resolved" line
+     * @return string Capped multi-line detail
+     */
+    private function collectResolverDetail(array $lines, int $start): string
+    {
+        $detail = [];
+        foreach (array_slice($lines, $start, 25) as $line) {
+            $line = rtrim($line);
+            if (trim($line) !== '') {
+                $detail[] = $line;
+            }
+        }
+        $text = implode("\n", $detail);
+        return strlen($text) > 3000 ? substr($text, 0, 3000) . '...' : $text;
     }
 
     /**

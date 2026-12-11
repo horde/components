@@ -504,6 +504,23 @@ class PlatformResolver
             }
         }
 
+        // The root's own platform requirements (including require-dev such
+        // as ext-calendar) live in the lock's top-level platform blocks,
+        // not in any package's require.
+        foreach (['platform', 'platform-dev'] as $block) {
+            $rootPlatform = $lock[$block] ?? null;
+            if (!is_array($rootPlatform)) {
+                continue;
+            }
+            foreach ($rootPlatform as $name => $constraint) {
+                if (is_string($name) && self::isPlatformKey($name)
+                    && !array_key_exists($name, $found)
+                ) {
+                    $found[$name] = is_string($constraint) ? $constraint : null;
+                }
+            }
+        }
+
         // Stable, opinionated ordering.
         return self::sortPlatformEntries($found);
     }

@@ -214,6 +214,14 @@ class EnforcePhpVersionPolicyTaskTest extends TestCase
         $dir = $this->tmpDir;
         $component = new class ($dir) implements Component {
             public function __construct(private readonly string $dir) {}
+            public function getWrapper($file)
+            {
+                throw new \RuntimeException('not supported');
+            }
+            public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
+            {
+                throw new \RuntimeException('not supported');
+            }
             public function getComponentDirectory(): string
             {
                 return $this->dir;
