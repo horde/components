@@ -201,7 +201,9 @@ class LaneScriptGenerator
             # Task: PHPUnit
             echo "=== Running PHPUnit ==="
             cd "$COMPONENT_DIR"
-            "$TOOL_PHP" "$COMPONENTS_PATH" qc unit \
+            # Coverage is not collected here; disable runner-provided Xdebug
+            # to avoid debugger-specific exception handling failures.
+            XDEBUG_MODE=off "$TOOL_PHP" "$COMPONENTS_PATH" qc unit \
                 --tools-dir="$TOOLS_DIR" \
                 --php="$LANE_PHP" \
                 2>&1 || PHPUNIT_EXIT=$?
