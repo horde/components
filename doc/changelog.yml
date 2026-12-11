@@ -1,4 +1,18 @@
 ---
+1.0.0-RC18:
+  api: 1.0.0-RC18
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-11
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    feat: harden and upgrade CI dependency resolution
+    refactor: fix type and namespace issues
+    chore: Drop hard dependency on an outdated version of archive_tar
+    feat: run the phar build command in a clean room
 1.0.0-RC17:
   api: 1.0.0-RC17
   state:

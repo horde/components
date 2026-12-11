@@ -27,7 +27,7 @@
         "release",
         "static site generator"
     ],
-    "time": "2026-12-04",
+    "time": "2026-12-11",
     "repositories": [],
     "require": {
         "horde/horde-installer-plugin": "^2.6 || dev-FRAMEWORK_6_1",
@@ -52,10 +52,11 @@
         "horde/phpconfigfile": "^0.0.1-alpha4 || dev-FRAMEWORK_6_1",
         "psr/log": "*"
     },
+    "require-dev": {},
     "suggest": {
         "horde/test": "^3 || dev-FRAMEWORK_6_1",
         "squizlabs/php_codesniffer": "^3.5",
-        "pear/archive_tar": "^1.4",
+        "pear/archive_tar": "^1.6",
         "phploc/phploc": "^7",
         "phpmd/phpmd": "^2.9",
         "phpunit/phpunit": "^9"
