@@ -19,6 +19,7 @@ namespace Horde\Components\Ci\Setup;
 use Horde\Components\Exception;
 use Horde\Components\Output;
 use Horde\Composer\ComposerJsonFile;
+use Horde\HordeYmlFile\HordeYmlFile;
 
 /**
  * Runs composer install for test lanes with stability control.
@@ -75,6 +76,13 @@ class ComposerInstaller
         // Set minimum-stability
         $this->setMinimumStability($composerFile, $stability);
 
+        // LaneCopier removes .git, so Composer cannot infer the root
+        // version needed by circular require-dev dependencies.
+        $hordeYmlPath = $laneDir . '/.horde.yml';
+        $rootVersion = is_file($hordeYmlPath)
+            ? (new HordeYmlFile($hordeYmlPath))->getReleaseVersion()
+            : '';
+
         // Run composer install with retries
         for ($attempt = 1; $attempt <= self::MAX_RETRIES; $attempt++) {
             if ($attempt > 1) {
@@ -82,7 +90,7 @@ class ComposerInstaller
                 sleep(2 ** $attempt); // Exponential backoff: 2s, 4s, 8s
             }
 
-            $result = $this->runComposerInstall($laneDir, $phpBinary);
+            $result = $this->runComposerInstall($laneDir, $phpBinary, $rootVersion);
 
             if ($result['success']) {
                 return true;
@@ -126,18 +134,24 @@ class ComposerInstaller
      *
      * @param string $laneDir Lane directory
      * @param string $phpBinary Path to PHP binary
+     * @param string $rootVersion Declared component release version
      * @return array{success: bool, output: string, error: string}
      */
-    private function runComposerInstall(string $laneDir, string $phpBinary): array
+    private function runComposerInstall(string $laneDir, string $phpBinary, string $rootVersion): array
     {
         // Find composer binary
         $composer = $this->findComposer();
 
+        $envPrefix = $rootVersion !== ''
+            ? sprintf('COMPOSER_ROOT_VERSION=%s ', escapeshellarg($rootVersion))
+            : '';
+
         // Build command - wrap in bash -c for timeout to work with cd &&
         // Note: Composer 2.x installs dev dependencies by default (no --dev flag needed)
         $innerCommand = sprintf(
-            'cd %s && %s %s install --no-interaction --no-progress --prefer-dist 2>&1',
+            'cd %s && %s%s %s install --no-interaction --no-progress --prefer-dist 2>&1',
             escapeshellarg($laneDir),
+            $envPrefix,
             escapeshellarg($phpBinary),
             escapeshellarg($composer)
         );
@@ -265,7 +279,6 @@ class ComposerInstaller
             }
             if (stripos($trimmed, 'error') !== false
                 || stripos($trimmed, 'failed') !== false
-                || stripos($trimmed, 'could not be resolved') !== false
             ) {
                 return $trimmed;
             }

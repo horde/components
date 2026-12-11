@@ -17,20 +17,60 @@ declare(strict_types=1);
 namespace Horde\Components\Test\Unit\Ci\Setup;
 
 use Horde\Components\Ci\Setup\ComposerInstaller;
+use Horde\Components\Output;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests for the composer-error classifier.
- *
- * The install path itself shells out to composer and is not unit-tested
- * here; the classifier is the only part of ComposerInstaller that's
- * worth pinning down to specific composer error strings, because
- * downstream PR-comment rendering hinges on these category labels.
+ * Tests for Composer installation and error classification.
  */
 #[CoversClass(ComposerInstaller::class)]
 class ComposerInstallerTest extends TestCase
 {
+    /** @return iterable<string, array{?string, string}> */
+    public static function rootVersions(): iterable
+    {
+        yield 'declared prerelease overrides inherited version' => ['3.1.0-alpha', '3.1.0-alpha'];
+        yield 'without metadata preserves inherited version' => [null, 'inherited-version'];
+    }
+
+    #[DataProvider('rootVersions')]
+    public function testInstallScopesRootVersionToComposer(?string $version, string $expected): void
+    {
+        $dir = sys_get_temp_dir() . '/horde-composer-test-' . uniqid();
+        mkdir($dir);
+        $path = getenv('PATH');
+        $rootVersion = getenv('COMPOSER_ROOT_VERSION');
+        try {
+            file_put_contents($dir . '/composer.json', '{"name":"horde/date"}');
+            if ($version !== null) {
+                file_put_contents($dir . '/.horde.yml', "version:\n  release: {$version}\n");
+            }
+            file_put_contents(
+                $dir . '/composer',
+                '<?php file_put_contents(__DIR__ . "/observed-version", getenv("COMPOSER_ROOT_VERSION"));'
+            );
+            chmod($dir . '/composer', 0o755);
+            putenv('PATH=' . $dir . ':' . $path);
+            putenv('COMPOSER_ROOT_VERSION=inherited-version');
+
+            $installer = new ComposerInstaller($this->createStub(Output::class));
+            $this->assertTrue($installer->install($dir, PHP_BINARY, 'dev'));
+            $this->assertSame($expected, file_get_contents($dir . '/observed-version'));
+            $this->assertSame('inherited-version', getenv('COMPOSER_ROOT_VERSION'));
+        } finally {
+            putenv($path === false ? 'PATH' : 'PATH=' . $path);
+            putenv($rootVersion === false ? 'COMPOSER_ROOT_VERSION' : 'COMPOSER_ROOT_VERSION=' . $rootVersion);
+            foreach (['composer.json', '.horde.yml', 'composer', 'observed-version'] as $file) {
+                if (is_file($dir . '/' . $file)) {
+                    unlink($dir . '/' . $file);
+                }
+            }
+            rmdir($dir);
+        }
+    }
+
     public function testClassifyStabilityGate(): void
     {
         $msg = 'horde/mime[v3.0.0alpha4] require horde/listheaders ^2 '
