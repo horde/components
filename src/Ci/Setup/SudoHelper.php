@@ -84,8 +84,9 @@ class SudoHelper
     }
 
     /**
-     * Add ondrej PPA.
+     * Add Ondrej Sury's packages.sury.org repository.
      *
+     * As this used to be "the ondrej ppa" the method is still called addPpa.
      * @return array{success: bool, output: string, exitCode: int}
      *         Combined stdout/stderr captured from the helper is in
      *         `output` so callers can surface apt's real complaint
@@ -156,6 +157,60 @@ class SudoHelper
         );
 
         return self::runCommand($command);
+    }
+
+    /**
+     * Install 389-ds-base plus the LDAP client tools and publish the
+     * package skeleton for unprivileged DS roots.
+     *
+     * @return array{success: bool, output: string, exitCode: int}
+     * @throws Exception If helper not available
+     */
+    public static function install389ds(): array
+    {
+        return self::runOperation('install-389ds');
+    }
+
+    /**
+     * Install the distro MySQL server and create the CI user.
+     *
+     * @param string $passwordFile File holding the CI user's password
+     * @return array{success: bool, output: string, exitCode: int}
+     * @throws Exception If helper not available
+     */
+    public static function setupMysql(string $passwordFile): array
+    {
+        return self::runOperation('setup-mysql', $passwordFile);
+    }
+
+    /**
+     * Install the distro PostgreSQL server and create the CI role.
+     *
+     * @param string $passwordFile File holding the CI user's password
+     * @return array{success: bool, output: string, exitCode: int}
+     * @throws Exception If helper not available
+     */
+    public static function setupPostgresql(string $passwordFile): array
+    {
+        return self::runOperation('setup-postgresql', $passwordFile);
+    }
+
+    /**
+     * @param string|null $argument Optional operation argument
+     * @return array{success: bool, output: string, exitCode: int}
+     * @throws Exception If helper not available
+     */
+    private static function runOperation(string $operation, ?string $argument = null): array
+    {
+        if (!self::isAvailable()) {
+            throw new Exception('Sudo helper not found: ' . self::HELPER_SCRIPT);
+        }
+
+        $sudo = self::isRoot() ? '' : 'sudo ';
+        return self::runCommand(
+            $sudo . escapeshellarg(self::HELPER_SCRIPT) . ' ' . $operation
+            . ($argument !== null ? ' ' . escapeshellarg($argument) : '') . ' 2>&1'
+        );
     }
 
     /**

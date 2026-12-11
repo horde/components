@@ -86,6 +86,13 @@ class CiConfig
     public readonly array $requiredExtensions;
 
     /**
+     * Live backends for PHPUnit suites (`ci.phpunit` in .horde.yml).
+     *
+     * @var array<string,list<string>> Suite name => backend names
+     */
+    public readonly array $integrationSuites;
+
+    /**
      * GitHub token (for API access).
      */
     public readonly ?string $githubToken;
@@ -129,6 +136,7 @@ class CiConfig
         $this->minPhpVersion = $config['min_php_version'] ?? '8.2';
         $this->componentStability = $config['component_stability'] ?? 'alpha';
         $this->requiredExtensions = $config['required_extensions'] ?? [];
+        $this->integrationSuites = $config['integration_suites'] ?? [];
         $this->githubToken = $config['github_token'] ?? null;
         $this->componentsPharUrl = $config['components_phar_url'] ?? null;
         $this->localComponentsPath = $config['local_components_path'] ?? null;

@@ -24,14 +24,14 @@ use Throwable;
 /**
  * Installs PHP extensions for multiple PHP versions.
  *
- * Uses apt-get to install PHP extensions from ondrej PPA.
+ * Uses apt-get to install PHP extensions from Ondrej Sury's packages.sury.org.
  *
  * Resolution strategy (in order):
  *
  * 1. **Preferred**: read `.horde.yml`'s `ci-platform.<minor>` section.
  *    Each minor entry is a list produced by
- *    `horde-components dependencies --platform`; this is the only data
- *    source that captures *transitive* extension requirements
+ *    `horde-components dependencies --platform`
+ *    This is the only data source that captures *transitive* extension requirements
  *    (`horde/mapi` -> `ext-bcmath`, etc). When present, every lane gets
  *    exactly the extensions resolved for its PHP minor.
  *
@@ -92,8 +92,8 @@ class ExtensionInstaller
      * 3. Static mapping based on component name
      *
      * Prefer {@see detectExtensionsPerVersion()} when the component has
-     * a resolved `ci-platform` block in `.horde.yml`; this flat method
-     * cannot represent per-PHP-minor differences and is kept as the
+     * a resolved `ci-platform` block in `.horde.yml`
+     * This flat method cannot represent per-PHP-minor differences and is kept as the
      * fallback for components that have not yet run
      * `horde-components dependencies --platform`.
      *
@@ -198,11 +198,9 @@ class ExtensionInstaller
      *
      * We pull from `toArray()` rather than `get('ci-platform')` because
      * `HordeYmlFile::get` returns nested associative data as stdClass
-     * objects, but our extractor walks lists and string-keyed maps; a
-     * plain array round-trips through json/var_export as the parser
-     * sees it. The keys are stringified PHP minors ("8.3" etc.); cast
-     * defensively below in case Symfony YAML produces ints on a
-     * future version.
+     * objects, but our extractor walks lists and string-keyed maps.
+     * A plain array round-trips through json/var_export as the parser
+     * sees it. The keys are stringified PHP minors ("8.3" etc.).
      *
      * @return array<string,mixed> The ci-platform map keyed by minor.
      */
@@ -234,8 +232,8 @@ class ExtensionInstaller
 
     /**
      * Pull the ext-* list for a single PHP minor out of a ci-platform
-     * map. Returns null when the entry is missing, not resolvable, or
-     * malformed; returns a list (possibly empty) when the entry exists
+     * map. Returns null when the entry is missing, not resolvable or
+     * malformed. Returns a list (possibly empty) when the entry exists
      * and is a list.
      *
      * The shape we accept matches what
@@ -489,7 +487,7 @@ class ExtensionInstaller
         // where "Unable to locate package php8.4-imagick" turns into a
         // useful clue for the reader of the CI log. A bare warn() with
         // just the package name used to leave people guessing whether
-        // the package name was wrong, the PPA was missing, or apt was
+        // the package name was wrong, the repository was missing or apt was
         // in some transient bad state.
         $result = SudoHelper::installExtension($phpVersion, $extension);
         if (!$result['success']) {

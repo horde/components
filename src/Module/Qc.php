@@ -83,6 +83,13 @@ class Qc extends Base
                 ]
             ),
             new Option(
+                '--testsuite',
+                [
+                    'action' => 'store',
+                    'help' => 'Run only this PHPUnit testsuite (qc unit). Results are written to phpunit-<suite>-results*.{xml,json} so they do not replace the default run\'s results.',
+                ]
+            ),
+            new Option(
                 '--php',
                 [
                     'action' => 'store',

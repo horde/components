@@ -160,10 +160,14 @@ class LaneScriptGenerator
         // Add each task
         foreach ($tasks as $task) {
             $script .= $this->generateTaskSection($task, $phpVersion);
+            // Integration suites run after the default suites.
+            if ($task === 'phpunit') {
+                $script .= $this->generateIntegrationSection($config['integration_suites'] ?? []);
+            }
         }
 
         // Add summary section
-        $script .= $this->generateSummarySection($tasks);
+        $script .= $this->generateSummarySection($tasks, !empty($config['integration_suites']));
 
         return $script;
     }
@@ -201,7 +205,9 @@ class LaneScriptGenerator
             # Task: PHPUnit
             echo "=== Running PHPUnit ==="
             cd "$COMPONENT_DIR"
-            "$TOOL_PHP" "$COMPONENTS_PATH" qc unit \
+            # Coverage is not collected here; disable runner-provided Xdebug
+            # to avoid debugger-specific exception handling failures.
+            XDEBUG_MODE=off "$TOOL_PHP" "$COMPONENTS_PATH" qc unit \
                 --tools-dir="$TOOLS_DIR" \
                 --php="$LANE_PHP" \
                 2>&1 || PHPUNIT_EXIT=$?
@@ -209,6 +215,55 @@ class LaneScriptGenerator
 
 
             BASH;
+    }
+
+    /**
+     * Generate the PHPUnit sections for integration suites.
+     *
+     * Each suite runs with the environment of its backend sourced in a
+     * subshell. A backend that failed during setup fails the lane.
+     *
+     * @param array<string,array{backends: list<string>, env_files: list<string>, errors: list<string>}> $suites
+     * @return string Script section
+     */
+    private function generateIntegrationSection(array $suites): string
+    {
+        $section = '';
+        foreach ($suites as $suite => $info) {
+            $suite = (string) $suite;
+            $backends = implode(', ', $info['backends']);
+            $header = "# Task: PHPUnit suite {$suite} (backend: {$backends})\n"
+                . "echo \"=== Running PHPUnit suite {$suite} ({$backends}) ===\"\n";
+            if (!empty($info['errors'])) {
+                $reason = str_replace(["\r", "\n"], ' ', implode('; ', $info['errors']));
+                $section .= $header
+                    . 'echo ' . escapeshellarg("Backend failed to start: {$reason}") . " >&2\n"
+                    . "INTEGRATION_EXIT=1\n\n";
+                continue;
+            }
+            if (!empty($info['skipped'])) {
+                $reason = str_replace(["\r", "\n"], ' ', implode('; ', $info['skipped']));
+                $section .= $header
+                    . 'echo ' . escapeshellarg("Skipped because backend is unavailable: {$reason}") . "\n\n";
+                continue;
+            }
+            $sources = '';
+            foreach ($info['env_files'] as $file) {
+                $sources .= '    . ' . escapeshellarg($file) . "\n";
+            }
+            $section .= $header
+                . "(\n"
+                . "    set -a\n"
+                . $sources
+                . "    set +a\n"
+                . "    cd \"\$COMPONENT_DIR\"\n"
+                . "    XDEBUG_MODE=off \"\$TOOL_PHP\" \"\$COMPONENTS_PATH\" qc unit \\\n"
+                . '        --testsuite=' . escapeshellarg($suite) . " \\\n"
+                . "        --tools-dir=\"\$TOOLS_DIR\" \\\n"
+                . "        --php=\"\$LANE_PHP\"\n"
+                . ") 2>&1 || INTEGRATION_EXIT=\$?\n\n";
+        }
+        return $section;
     }
 
     /**
@@ -259,9 +314,10 @@ class LaneScriptGenerator
      * Generate summary section with exit code handling.
      *
      * @param array<string> $tasks Tasks that were run
+     * @param bool $hasIntegration Whether integration suites were run
      * @return string Script section
      */
-    private function generateSummarySection(array $tasks): string
+    private function generateSummarySection(array $tasks, bool $hasIntegration = false): string
     {
         $summary = <<<'BASH'
             # Summary
@@ -273,6 +329,9 @@ class LaneScriptGenerator
         // Add exit code display for each task
         if (in_array('phpunit', $tasks)) {
             $summary .= 'echo "PHPUnit exit: ${PHPUNIT_EXIT:-0}"' . "\n";
+        }
+        if ($hasIntegration) {
+            $summary .= 'echo "PHPUnit integration exit: ${INTEGRATION_EXIT:-0}"' . "\n";
         }
         if (in_array('phpstan', $tasks)) {
             $summary .= 'echo "PHPStan exit: ${PHPSTAN_EXIT:-0}"' . "\n";
@@ -286,6 +345,9 @@ class LaneScriptGenerator
         // Add exit code checks
         if (in_array('phpunit', $tasks)) {
             $summary .= '[ "${PHPUNIT_EXIT:-0}" -ne 0 ] && exit "$PHPUNIT_EXIT"' . "\n";
+        }
+        if ($hasIntegration) {
+            $summary .= '[ "${INTEGRATION_EXIT:-0}" -ne 0 ] && exit "$INTEGRATION_EXIT"' . "\n";
         }
         if (in_array('phpstan', $tasks)) {
             $summary .= '[ "${PHPSTAN_EXIT:-0}" -ne 0 ] && exit "$PHPSTAN_EXIT"' . "\n";

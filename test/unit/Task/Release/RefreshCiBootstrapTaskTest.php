@@ -26,6 +26,7 @@ use Horde\Components\Task\Release\RefreshCiBootstrapTask;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use RuntimeException;
 
 /**
  * Unit tests for RefreshCiBootstrapTask.
@@ -614,11 +615,11 @@ class RefreshCiBootstrapTaskTest extends TestCase
             public function __construct(private readonly string $dir) {}
             public function getWrapper($file)
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
             public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
             public function getComponentDirectory(): string
             {

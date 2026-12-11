@@ -135,6 +135,33 @@ class LaneScriptGeneratorTest extends TestCase
         $this->assertTrue(($perms & 0o100) !== 0, 'Owner should have execute permission');
     }
 
+    public function testDisablesXdebugOnlyForUnitTask(): void
+    {
+        $toolPath = $this->tempDir . '/components.php';
+        file_put_contents(
+            $toolPath,
+            '<?php echo $argv[2] . ":" . getenv("XDEBUG_MODE") . PHP_EOL;'
+        );
+        $scriptPath = $this->tempDir . '/run-lane.sh';
+        $this->generator->generate($scriptPath, [
+            'lane_name' => 'php8.3-dev',
+            'php_version' => '8.3',
+            'php_binary' => PHP_BINARY,
+            'tool_php_binary' => PHP_BINARY,
+            'stability' => 'dev',
+            'component_dir' => $this->tempDir,
+            'components_path' => $toolPath,
+            'tools_dir' => $this->tempDir,
+            'build_dir' => $this->tempDir . '/build',
+        ]);
+
+        exec('XDEBUG_MODE=develop bash ' . escapeshellarg($scriptPath) . ' 2>&1', $output, $exitCode);
+
+        $this->assertSame(0, $exitCode, implode("\n", $output));
+        $this->assertContains('unit:off', $output);
+        $this->assertContains('phpstan:develop', $output);
+    }
+
     public function testScriptContainsCorrectShebang(): void
     {
         $scriptPath = $this->tempDir . '/run-lane.sh';

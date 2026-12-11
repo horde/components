@@ -58,6 +58,12 @@ class Unit extends Base
     private array $failureRecords = [];
 
     /**
+     * Basename of the result files; suffixed with the suite name when a
+     * single suite is run so it does not clobber the default run's results.
+     */
+    private string $resultName = 'phpunit';
+
+    /**
      * Per-error detail captured from PHPUnit's Errored event.
      *
      * @var list<array{type:string,test_class:string,test_method:string,file:string,line:int,exception_class:string,message:string,trace:string}>
@@ -568,10 +574,23 @@ class Unit extends Base
             $argv[] = $testDir;
         }
 
+        $suite = (string) ($options['testsuite'] ?? '');
+        if ($suite !== '') {
+            if (!preg_match('/^[A-Za-z0-9_.-]+$/', $suite)) {
+                $this->getOutput()->error("Invalid testsuite name: {$suite}");
+                return 2;
+            }
+            $argv[] = '--testsuite';
+            $argv[] = $suite;
+            $this->resultName = 'phpunit-' . $suite;
+        } else {
+            $this->resultName = 'phpunit';
+        }
+
         // Path for PHPUnit's JUnit XML log. The file is read back below
         // to recover the assertions count, which is not surfaced through
         // the event subscriber API.
-        $junitXmlPath = $componentPath . '/build/phpunit-results.xml';
+        $junitXmlPath = $componentPath . '/build/' . $this->resultName . '-results.xml';
         $buildDir = $componentPath . '/build';
 
         // Create build directory if it doesn't exist
@@ -674,7 +693,7 @@ class Unit extends Base
      */
     private function writeJsonResults(string $componentPath, int $exitCode): void
     {
-        $jsonPath = $componentPath . '/build/phpunit-results-summary.json';
+        $jsonPath = $componentPath . '/build/' . $this->resultName . '-results-summary.json';
 
         $results = [
             'timestamp' => date('c'),

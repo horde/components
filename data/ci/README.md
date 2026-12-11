@@ -68,6 +68,51 @@ cd ~/git/horde/Http
 horde-components ci init --force
 ```
 
+## Live Integration Backends
+
+A component can run a PHPUnit suite against a live service. Declare a
+mapping of suite name to backend in the `ci` block of `.horde.yml`:
+
+```yaml
+ci:
+  phpunit:
+    integration: ldap
+    integration-live: [ldap]   # a list may name several backends
+```
+
+Keep the suite out of normal runs with `defaultTestSuite` in `phpunit.xml.dist`
+(e.g. `defaultTestSuite="unit"`).
+
+`horde-components ci setup` then starts the backend before installing
+PHP. Each lane script runs `qc unit --testsuite=integration` after the
+default run.
+
+Results land in `build/phpunit-<suite>-results-summary.json` and are reported
+as an extra `phpunit-<suite>` tool. If the backend fails to start, the lane
+fails with the reason while the other checks still run.
+
+Supported backends:
+
+| Backend | Service | Environment |
+|---|---|---|
+| `ldap` | Rootless 389 Directory Server on a random high loopback port, seeded with `data/ci/integration/389ds/seed.ldif` and 250 `ou=bulk` entries | `HORDE_LDAP_TEST_HOST`, `_PORT`, `_BASE_DN`, `_BIND_DN`, `_BIND_PW`, `_TLS` |
+| `mysql` | MySQL/MariaDB with one database `horde_ci_<lane>` per lane | `DB_MYSQL_HOST`, `_PORT`, `_USER`, `_PASS`, `_DB` |
+| `postgresql` | PostgreSQL with one database `horde_ci_<lane>` per lane | `DB_PGSQL_HOST`, `_PORT`, `_USER`, `_PASS`, `_DB` |
+| `sqlite` | Fresh file `<work-dir>/integration/sqlite/<lane>/horde_test.sqlite3` per lane | `DB_SQLITE_PATH` |
+
+`mysql` and `postgresql` behave differently by mode:
+
+- **GitHub Actions** (`github`): Distribution packages are installed
+  and a `horde-ci-user` is created with a random password (`setup-mysql` / `setup-postgresql` in the sudo helper).
+- **Local** (`local`): Nothing is installed. The server must already be
+  running. Host, port, user and password are taken from `DB_MYSQL_*` /
+  `DB_PGSQL_*` in the environment (defaults: `127.0.0.1`, standard port,
+  `root`/`postgres`, empty password). If it is unreachable, the suite is
+  skipped with a message instead of failing.
+
+Only the package installation (`install-389ds`, `setup-mysql`,
+`setup-postgresql` in the sudo helper) needs root. The LDAP server state lives in `<work-dir>/integration/389ds`.
+
 ## Template Versioning
 
 Generated files include a version comment:
@@ -94,7 +139,7 @@ This allows detection of outdated generated files. When templates are updated, t
 Components can customize generated files after generation. However:
 
 - Mark customized sections with comments
-- Run `ci init --force` will overwrite customizations
+- Running `ci init --force` will overwrite customizations
 - Consider submitting improvements back to templates
 
 Example:
@@ -109,6 +154,10 @@ export SPECIAL_VAR="value"
 
 # ... (generated code continues)
 ```
+
+
+The preferred approach is to declare test environment features in the .horde.yml file and to provide test data in PHPUnit-runnable form.
+
 
 ## Testing Templates
 

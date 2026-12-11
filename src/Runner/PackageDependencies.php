@@ -27,6 +27,7 @@ use Horde\Components\Task\Context;
 use Horde\Components\Wrapper\HordeYml as WrapperHordeYml;
 use Horde\HordeYmlFile\HordeYmlFile;
 use stdClass;
+use RuntimeException;
 
 /**
  * Horde\Components\Runner\PackageDependencies:: Handle package dependency management operations
@@ -270,11 +271,11 @@ class PackageDependencies
 
             public function getWrapper($file)
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
-            public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
+            public function getHordeYml(): WrapperHordeYml
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
             public function getComponentDirectory(): string
             {

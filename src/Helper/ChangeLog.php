@@ -21,6 +21,7 @@ use Horde\Components\Helper\Version as HelperVersion;
 use Horde\Components\Helper\Shell;
 use Horde\Components\Wrapper\PackageXml as WrapperPackageXml;
 use Horde_String;
+use DOMElement;
 
 use function array_walk;
 
@@ -192,7 +193,7 @@ class ChangeLog
                 $release
             );
             $license = $xml->findNodeRelativeTo('p:license', $release);
-            $licenseUri = ($license instanceof \DOMElement) ? $license->getAttribute('uri') : '';
+            $licenseUri = ($license instanceof DOMElement) ? $license->getAttribute('uri') : '';
             $notes = trim(preg_replace(
                 '/^\* /m',
                 '',

@@ -304,6 +304,13 @@ class RunCommand
                 $this->collector->addMissing($lane['name'], 'phpunit', 'No result file found');
             }
 
+            // Read results of additional PHPUnit suites (ci.phpunit in
+            // .horde.yml), written by `qc unit --testsuite=<suite>`.
+            foreach (glob($buildDir . '/phpunit-*-results-summary.json') ?: [] as $suiteFile) {
+                $suite = substr(basename($suiteFile), strlen('phpunit-'), -strlen('-results-summary.json'));
+                $this->collector->addResultFromFile($lane['name'], 'phpunit-' . $suite, $suiteFile);
+            }
+
             // Read PHPStan results
             $phpstanFile = $buildDir . '/phpstan-results.json';
             if (file_exists($phpstanFile)) {

@@ -19,6 +19,7 @@ namespace Horde\Components\Ci\Setup;
 use Horde\Components\Exception;
 use Horde\Components\Output;
 use Horde\Components\Ci\Config\CiConfig;
+use Horde\Components\Ci\Setup\Integration\IntegrationManager;
 use Horde\Components\Component;
 use Horde\Components\Helper\PlatformResolver;
 use Horde\HordeYmlFile\HordeYmlFile;
@@ -53,6 +54,8 @@ class SetupCommand
      * @param ComposerInstaller $composerInstaller Composer installer
      * @param ToolCache $toolCache Tool cache manager
      * @param LaneScriptGenerator $laneScriptGenerator Lane script generator
+     * @param PhpUnitMatrix $phpUnitMatrix PHPUnit version matrix
+     * @param IntegrationManager|null $integrationManager Live backends for integration suites
      */
     public function __construct(
         private readonly Output $output,
@@ -63,6 +66,7 @@ class SetupCommand
         private readonly ToolCache $toolCache,
         private readonly LaneScriptGenerator $laneScriptGenerator,
         private readonly PhpUnitMatrix $phpUnitMatrix = new PhpUnitMatrix(),
+        private readonly ?IntegrationManager $integrationManager = null,
     ) {}
 
     /**
@@ -122,18 +126,28 @@ class SetupCommand
             );
         }
 
+        // Start live backends early: installing and seeding a directory
+        // server takes a while and the PHP/composer work does not depend
+        // on it.
+        $integration = [];
+        $manager = $this->integrationManager
+            ?? new IntegrationManager($this->output, null, $config->mode);
+        if ($config->integrationSuites !== []) {
+            $this->output->info('Starting live integration backends...');
+            $integration = $manager->start($config->integrationSuites, $config->workDir);
+            $this->output->plain('');
+        }
+
         // Install PHP versions
         $this->output->info('[3/5] Installing PHP versions...');
         $testableVersions = $config->getTestablePhpVersions();
         $this->output->info('Testable versions: ' . implode(', ', $testableVersions));
 
-        // Drop PHP minors that apt/ondrej does not actually ship yet. A
-        // component declaring `^8.2` legitimately includes 8.6 in its
+        // Drop PHP minors that apt/Ondrej Sury's packages.sury.org does not actually ship yet.
+        // A component declaring `^8.2` legitimately includes 8.6 in its
         // testable set the moment PHP 8.6 enters CANDIDATE_PHP_MINORS,
-        // but ondrej/php may not have shipped a phpX.Y package for that
-        // minor yet. Without this filter PhpInstaller would throw a Fatal
-        // and abort the whole run; with it the lane simply isn't in the
-        // matrix for this build.
+        // but Ondrej Sury's packages.sury.org may not have shipped a phpX.Y package for that
+        // minor yet. These lanes are not executed in CI but skipped without fail.
         $availableVersions = $this->phpInstaller->filterAvailable($testableVersions);
         if ($availableVersions !== $testableVersions) {
             $dropped = array_values(array_diff($testableVersions, $availableVersions));
@@ -159,6 +173,7 @@ class SetupCommand
                 'min_php_version' => $availableVersions[0] ?? $config->minPhpVersion,
                 'component_stability' => $config->componentStability,
                 'required_extensions' => $config->requiredExtensions,
+                'integration_suites' => $config->integrationSuites,
             ]));
             $testableVersions = $config->getTestablePhpVersions();
         }
@@ -166,12 +181,12 @@ class SetupCommand
         $this->phpInstaller->install($testableVersions);
         $this->output->plain('');
 
-        // Resolve the "tool PHP" - the interpreter under which
+        // Resolve the "tool PHP", i.e. the interpreter under which
         // horde-components itself is invoked from each generated lane
         // script. Distinct from the lane PHP (which the tool then
         // hands to PHPUnit/PHPStan/PHP-CS-Fixer via --php). The tool
         // PHP must satisfy horde-components' own composer platform
-        // requirement (currently >=8.2); lane PHPs may be older.
+        // requirement (currently >=8.2). Lane PHPs may be older.
         // Without this split, an 8.1 lane would try to boot the phar
         // under 8.1 and die at Composer's platform_check.
         $toolPhpBinary = $this->phpInstaller->findToolPhpBinary('8.2');
@@ -180,9 +195,8 @@ class SetupCommand
 
         // Install extensions
         $this->output->info('[4/5] Installing PHP extensions...');
-        // Per-PHP-minor resolution: when the component has a resolved
-        // ci-platform block in .horde.yml (written by
-        // `horde-components dependencies --platform`), each lane installs
+        // Per-PHP-minor resolution: If the component has a resolved
+        // ci-platform block in .horde.yml, each lane installs
         // exactly the transitively-required extensions for its PHP minor.
         // Otherwise the helper falls back to flat baseline+composer.json
         // detection per version.
@@ -248,12 +262,9 @@ class SetupCommand
                 continue;
             }
 
-            // Bail early when the PHP version for this lane is
-            // missing one or more required extensions. Without this,
-            // composer install would run, fail with the cryptic
-            // "ext-<x> is missing" message, and produce a setup-failed
-            // marker the maintainer has to decode. The category-tagged
-            // marker we write here surfaces in the PR comment as
+            // Bail early if the PHP version for this lane is
+            // missing one or more required extensions.
+            // Our marker shows up in the PR comment as
             // "Platform requirement missing" with the exact ext name.
             $extFailures = $extInstallFailures[$lane['php']] ?? [];
             if (!empty($extFailures)) {
@@ -333,7 +344,7 @@ class SetupCommand
             }
 
             if (in_array($index, $setupFailedLanes, true)) {
-                // Lane's composer install failed; no run-lane.sh is written.
+                // Lane's composer install failed. No run-lane.sh is written.
                 // The sidecar setup-failed.json (from
                 // writeSetupFailureMarker above) tells RunCommand to mark
                 // the lane as a failure in the PR summary without trying to run it.
@@ -351,6 +362,7 @@ class SetupCommand
                 'tools_dir' => $config->workDir . '/tools',
                 'build_dir' => $lane['dir'] . '/build',
                 'components_path' => $config->componentsPath,  // NEW
+                'integration_suites' => $manager->forLane($integration, $laneName, $config->workDir),
             ];
 
             if ($this->laneScriptGenerator->generate($scriptPath, $laneConfig)) {
@@ -403,11 +415,10 @@ class SetupCommand
         //
         // The CI value of this run is the per-lane breakdown, not "did
         // every lane install cleanly". Lanes that failed composer install
-        // carry a build/setup-failed.json marker; RunCommand surfaces them
+        // carry a build/setup-failed.json marker. RunCommand surfaces them
         // as a failure in the PR comment alongside any lanes that ran. We only
         // signal global setup failure (which Module\Ci translates into a
-        // throw + non-zero exit) when no non-skipped lane is usable  -
-        // there is then nothing for ci run to do.
+        // throw + non-zero exit) when no non-skipped lane is usable at all.
         $usableLanes = $successful;
         $totalNonSkipped = count($lanes) - count($skippedLanes);
         if ($usableLanes === 0 && $totalNonSkipped > 0) {
@@ -415,7 +426,7 @@ class SetupCommand
         }
         if ($failed > 0) {
             $this->output->warn(sprintf(
-                'Continuing with %d/%d usable lanes; %d lane(s) marked as setup-failed.',
+                'Continuing with %d/%d usable lanes. %d lane(s) marked as setup-failed.',
                 $usableLanes,
                 $totalNonSkipped,
                 $failed
@@ -479,6 +490,9 @@ class SetupCommand
             'php_versions' => $phpVersions,
             'component_stability' => $stability,
             'required_extensions' => $extensions,
+            'integration_suites' => IntegrationManager::parseSuites(
+                $hordeYml->toArray()['ci'] ?? null
+            ),
         ];
     }
 
@@ -520,7 +534,7 @@ class SetupCommand
                 [
                     'setup_failed' => true,
                     // PHPUnit and PHPStan are the two tools that would
-                    // have run; both inherit the failure so the
+                    // have run. Both inherit the failure so the
                     // aggregator and PR comment present a coherent
                     // story.
                     'tools' => ['phpunit', 'phpstan'],

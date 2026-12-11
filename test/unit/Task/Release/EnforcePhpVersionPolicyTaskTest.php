@@ -24,6 +24,7 @@ use Horde\Components\Wrapper\HordeYml;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use RuntimeException;
 
 /**
  * Unit tests for EnforcePhpVersionPolicyTask.
@@ -216,11 +217,11 @@ class EnforcePhpVersionPolicyTaskTest extends TestCase
             public function __construct(private readonly string $dir) {}
             public function getWrapper($file)
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
-            public function getHordeYml(): \Horde\Components\Wrapper\HordeYml
+            public function getHordeYml(): HordeYml
             {
-                throw new \RuntimeException('not supported');
+                throw new RuntimeException('not supported');
             }
             public function getComponentDirectory(): string
             {

@@ -20,10 +20,10 @@ use Horde\Components\Exception;
 use Horde\Components\Output;
 
 /**
- * Installs multiple PHP versions via ondrej PPA.
+ * Installs multiple PHP versions via Ondrej Sury's packages.sury.org.
  *
- * Uses apt-get to install PHP versions 8.2, 8.3, 8.4, 8.5 from
- * the ondrej/php PPA on Ubuntu systems.
+ * Uses apt-get to install PHP versions 8.2 - 8.6 from
+ * Ondrej Sury's packages.sury.org repository on Debian/Ubuntu systems.
  *
  * @category Horde
  * @package  Components
@@ -32,11 +32,6 @@ use Horde\Components\Output;
  */
 class PhpInstaller
 {
-    /**
-     * ondrej PPA URL.
-     */
-    private const ONDREJ_PPA = 'ppa:ondrej/php';
-
     /**
      * Constructor.
      *
@@ -64,7 +59,7 @@ class PhpInstaller
 
         // Check if we're on a Debian/Ubuntu system
         if (!$this->isDebianBased()) {
-            throw new Exception('PHP installation via ondrej PPA only works on Debian/Ubuntu systems');
+            throw new Exception('PHP installation via the Ondrej Sury\'s packages.sury.org repository only works on Debian/Ubuntu systems');
         }
 
         // Check if we have root access or sudo
@@ -72,11 +67,11 @@ class PhpInstaller
             throw new Exception('root or sudo access required for PHP installation');
         }
 
-        // Add ondrej PPA if not already added
+        // Add the Ondrej Sury packages.sury.org repository if not already added
         if (!$this->isPpaAdded()) {
-            $this->output->info('Adding ondrej/php PPA...');
+            $this->output->info('Adding Ondrej Sury packages.sury.org repository...');
             if (!$this->addPpa()) {
-                throw new Exception('Failed to add ondrej/php PPA');
+                throw new Exception('Failed to add Ondrej Sury packages.sury.org repository');
             }
         }
 
@@ -132,7 +127,7 @@ class PhpInstaller
     }
 
     /**
-     * Check if ondrej PPA is already added.
+     * Check if the Ondrej Sury packages.sury.org repository is already added.
      *
      * @return bool
      */
@@ -143,17 +138,22 @@ class PhpInstaller
             return false;
         }
 
-        $files = glob($sources . '*ondrej*');
-        return $files !== false && count($files) > 0;
+        foreach (['*ondrej*', 'php.sources', 'php.list'] as $pattern) {
+            $files = glob($sources . $pattern);
+            if ($files !== false && count($files) > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
-     * Add ondrej PPA.
+     * Add the Ondrej Sury packages.sury.org repository.
      *
      * On failure, prints whatever the sudo helper (and any apt commands
      * it invoked) wrote to stdout/stderr before returning false, so
      * callers don't have to guess whether add-apt-repository, apt-get
-     * update, or PPA GPG import was the thing that broke.
+     * update, or repository key import was the thing that broke.
      *
      * @return bool
      */
@@ -165,7 +165,7 @@ class PhpInstaller
                 $this->output->plain($result['output']);
             }
             $this->output->error(sprintf(
-                'sudo helper exited %d while adding ondrej/php PPA',
+                'sudo helper exited %d while adding Ondrej Sury packages.sury.org repository',
                 $result['exitCode']
             ));
         }
@@ -201,13 +201,13 @@ class PhpInstaller
      *
      * The matrix builder ({@see PlatformResolver::phpVersionLaneSet})
      * intersects the component's PHP constraint against every minor
-     * we know about, but the ondrej/php PPA does not always carry the
+     * we know about, but the Ondrej Sury packages.sury.org repository does not always carry the
      * very latest minor on day-zero of its release. A component that
      * legitimately allows PHP 8.6 must not cause a fatal CI abort just
      * because apt doesn't have 8.6 yet; the lane is silently dropped
      * from the matrix instead.
      *
-     * Idempotent: calling this when the PPA is already added and
+     * Idempotent: calling this when the repository is already added and
      * `apt-get update` already ran is a fast no-op that just runs
      * `apt-cache show` per version.
      *
@@ -233,13 +233,13 @@ class PhpInstaller
             return array_values($versions);
         }
 
-        // The ondrej PPA must be visible to apt before `apt-cache show`
+        // The Ondrej Sury packages.sury.org repository must be visible to apt before `apt-cache show`
         // can find phpX.Y packages from it. Skip the add when sources
-        // already mention ondrej; this keeps repeated CI calls cheap.
+        // already mention sury; this keeps repeated CI calls cheap.
         if (!$this->isPpaAdded()) {
-            $this->output->info('Adding ondrej/php PPA (probe phase)...');
+            $this->output->info('Adding Ondrej Sury\'s packages.sury.org repository (probe phase)...');
             if (!$this->addPpa()) {
-                // PPA add failed; don't drop everything. Fall back to
+                // Repository add failed. Don't drop everything. Fall back to
                 // letting install() try and produce its own error.
                 return array_values($versions);
             }
@@ -256,7 +256,7 @@ class PhpInstaller
                 continue;
             }
             $this->output->info(sprintf(
-                'PHP %s not available in apt (ondrej/php has not shipped it yet); lane dropped',
+                'PHP %s not available in apt (Ondrej Sury\'s packages.sury.org repository has not shipped it yet). Lane dropped',
                 $version
             ));
         }
@@ -294,8 +294,7 @@ class PhpInstaller
         // apt-get's own message plus, if the version was rejected by
         // the shape guard in sudo-helper.sh, that rejection line) so
         // the CI log shows the real reason - e.g. "E: Unable to locate
-        // package php9.0-cli" - instead of a bare "Failed to install
-        // PHP 9.0".
+        // package php9.0-cli"
         $result = SudoHelper::installPhp($version);
         if (!$result['success']) {
             if ($result['output'] !== '') {
@@ -368,13 +367,13 @@ class PhpInstaller
     /**
      * Pick a PHP binary suitable for running horde-components' own tool
      * phars (PHPUnit, PHPStan, PHP-CS-Fixer). Prefers the runner's
-     * default `php` when it is at or above $minVersion; otherwise scans
+     * default `php` when it is at or above $minVersion. Otherwise scans
      * installed phpX.Y binaries and returns the lowest matching one.
      *
      * Lowest-matching is deliberate: horde-components' own tool phars
      * only need $minVersion. Preferring the lowest keeps subprocesses
      * from picking up newer language features than the tools themselves
-     * require, and reduces surprises when the runner ships a very new
+     * require and reduces surprises when the runner ships a very new
      * PHP alongside older ones.
      *
      * @param string $minVersion Minimum acceptable PHP version, e.g. '8.2'.
@@ -406,7 +405,7 @@ class PhpInstaller
         throw new Exception(
             "No PHP >= {$minVersion} installed. horde-components' tool "
             . 'phars require PHP ' . $minVersion . '+. Install one of the '
-            . 'ondrej/php packages, e.g. `sudo apt install php8.2-cli`.'
+            . 'Ondrej Sury packages.sury.org packages, e.g. `sudo apt install php8.2-cli`.'
         );
     }
 
@@ -416,7 +415,7 @@ class PhpInstaller
      * protected method so tests can inject a canned value without
      * relying on the host environment.
      *
-     * @return string Absolute path to `php`, or '' when not on PATH.
+     * @return string Absolute path to `php` or '' when not on PATH.
      */
     protected function getDefaultPhpPath(): string
     {
