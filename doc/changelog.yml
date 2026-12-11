@@ -1,4 +1,14 @@
 ---
+1.0.0-RC19:
+  api: 1.0.0-RC19
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-11
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'feat: harden ci lane installer against circular dependency on root component'
 1.0.0-RC18:
   api: 1.0.0-RC18
   state:
