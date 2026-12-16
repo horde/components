@@ -1,4 +1,14 @@
 ---
+1.0.0-RC20:
+  api: 1.0.0-RC20
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-16
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'feat: Support integration-test live server for components which ask for it.'
 1.0.0-RC19:
   api: 1.0.0-RC19
   state:
