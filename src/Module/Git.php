@@ -332,7 +332,7 @@ NOTE: --all-repos and --pattern are mutually exclusive.
             return true;
         }
 
-        // Handle git sync command (replaces sync-all)
+        // Handle git sync command and the legacy sync-all alias
         if (isset($arguments[0]) && $arguments[0] == 'git'
             && isset($arguments[1]) && ($arguments[1] == 'sync' || $arguments[1] == 'sync-all')) {
             $checkoutDir = $this->dependencies->get(GitCheckoutDirectory::class);
@@ -351,7 +351,8 @@ NOTE: --all-repos and --pattern are mutually exclusive.
 
             $dryRun = isset($options['pretend']) && $options['pretend'];
             $pattern = isset($options['pattern']) && $options['pattern'] !== '' ? $options['pattern'] : null;
-            $allRepos = isset($options['all_repos']) && $options['all_repos'] === true;
+            $allRepos = $arguments[1] === 'sync-all'
+                || (isset($options['all_repos']) && $options['all_repos'] === true);
             $componentFlag = $options['component'] ?? null;
 
             // Validate: --all-repos and --pattern are mutually exclusive

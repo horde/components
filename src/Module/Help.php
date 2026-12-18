@@ -190,7 +190,7 @@ class Help extends Base
 
         echo "MULTI-REPOSITORY COMMANDS:\n";
         echo "    {$green}github-clone-org{$reset}          Clone all repositories from GitHub organization\n";
-        echo "    {$green}git sync-all{$reset}              Fetch, rebase, and analyze all local repositories\n\n";
+        echo "    {$green}git sync{$reset}                  Fetch, rebase and analyze repositories\n\n";
 
         echo "SETUP & CONFIGURATION:\n";
         echo "    {$green}config{$reset}                    Configure horde-components\n";
@@ -269,9 +269,10 @@ class Help extends Base
         echo "    horde-components github-clone-org            Clone all Horde repos\n";
         echo "    horde-components github-clone-org --detect-differences\n";
         echo "                                                 Check for missing repos\n";
-        echo "    horde-components git sync-all                Sync all repositories\n";
-        echo "    horde-components git sync-all --pretend      Preview sync operations\n";
-        echo "    horde-components git sync-all --pattern=\"Cli*\"\n";
+        echo "    horde-components git sync --all-repos        Sync all repositories\n";
+        echo "    horde-components git sync --all-repos --pretend\n";
+        echo "                                                 Preview sync operations\n";
+        echo "    horde-components git sync --pattern=\"Cli*\"\n";
         echo "                                                 Sync specific repos\n\n";
 
         echo "Use 'horde-components help <command>' for detailed help on a specific command.\n\n";
