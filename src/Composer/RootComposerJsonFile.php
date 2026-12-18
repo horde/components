@@ -69,6 +69,32 @@ class RootComposerJsonFile
         return $this;
     }
 
+    public function setDevelopmentBranch(string $version): self
+    {
+        $branch = preg_replace('/^dev-/', '', $version);
+        if ($branch === null || $branch === '') {
+            throw new RuntimeException('Invalid development version: ' . $version);
+        }
+
+        foreach (['require', 'require-dev'] as $section) {
+            if (!isset($this->content->$section)) {
+                continue;
+            }
+
+            foreach ($this->content->$section as $package => $constraint) {
+                if (!str_starts_with(strtolower((string) $package), 'horde/')) {
+                    continue;
+                }
+
+                $constraint = (string) $constraint;
+                $constraint = preg_replace('/\s*\|\|\s*dev-[^ |]+/', '', $constraint) ?? $constraint;
+                $this->content->$section->$package = trim($constraint) . ' || ' . $version;
+            }
+        }
+
+        return $this;
+    }
+
     public function writeFile(string $path)
     {
         file_put_contents($path, $this->render());
@@ -83,11 +109,11 @@ class RootComposerJsonFile
     }
 
     /**
-     * Deep-merge sections from a source composer.json into this one.
+     * Deep merge sections from a source composer.json into this one.
      *
      * Adds missing keys from source without overwriting existing entries.
      * Used to ensure bundle baseline deps are present while preserving
-     * user-added dependencies.
+     * user maintained dependencies.
      */
     public function mergeFrom(self $source): self
     {

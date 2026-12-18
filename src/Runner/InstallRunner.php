@@ -7,9 +7,9 @@ namespace Horde\Components\Runner;
 use Horde\Components\Composer\InstallationDirectory;
 use Horde\Components\Composer\PathRepositoryDefinition;
 use Horde\Components\Composer\RootComposerJsonFile;
+use Horde\Components\Helper\Git;
 use Horde\Components\RuntimeContext\GitCheckoutDirectory;
 use Horde\Components\Output;
-use Horde\Components\Release\BranchRoles;
 use Horde\Components\Wrapper\HordeYml;
 use Horde\Composer\RecursiveCopy;
 use stdClass;
@@ -21,13 +21,11 @@ class InstallRunner
         private GitCheckoutDirectory $gitCheckoutDirectory,
         private InstallationDirectory $installationDirectory,
         private readonly Output $output,
-        private readonly BranchRoles $branchRoles,
+        private readonly Git $gitHelper,
     ) {}
 
     public function run()
     {
-        // Install the release branch's dev snapshot (dev-<releaseBranch>).
-        $targetVersion = 'dev-' . $this->branchRoles->releaseBranch();
         $baseComponent = 'horde/bundle';
         if (!$this->gitCheckoutDirectory->exists() || $this->gitCheckoutDirectory->getGitDirs()->count() == 0) {
             $this->output->warn("The developer checkout directory is missing or empty: " . $this->gitCheckoutDirectory);
@@ -35,6 +33,7 @@ class InstallRunner
             return;
         }
         $baseComponentGitDir = $this->gitCheckoutDirectory->getGitDir($baseComponent);
+        $targetVersion = $this->developmentVersion($baseComponentGitDir);
         $this->output->OK("Using Git Checkout Directory: " . $this->gitCheckoutDirectory);
         if (!$this->installationDirectory->exists()) {
             $this->output->info("Installation directory is missing: " . $this->installationDirectory);
@@ -108,6 +107,7 @@ class InstallRunner
         // Merge bundle's baseline sections into existing file (noop for fresh installs)
         $bundleJson = RootComposerJsonFile::loadFile($baseComponentGitDir . '/composer.json');
         $composerJson->mergeFrom($bundleJson);
+        $composerJson->setDevelopmentBranch($targetVersion);
         foreach ($this->gitCheckoutDirectory->getHordeYmlDirs() as $hordeYmlDir) {
             $hordeYml = new HordeYml($hordeYmlDir);
             // Extensions require compilation (phpize/configure/make) — skip them as path repos
@@ -115,7 +115,11 @@ class InstallRunner
                 continue;
             }
             try {
-                $pathRepositoryOptions = ['versions' => [$hordeYml->getComposerName() => $hordeYml->getReleaseVersion()->normalizeComposerVersion()]];
+                $pathRepositoryOptions = [
+                    'versions' => [
+                        $hordeYml->getComposerName() => $this->developmentVersion(dirname((string) $hordeYmlDir)),
+                    ],
+                ];
             } catch (Exception $e) {
                 $this->output->warn('Skipping ' . $hordeYmlDir . ': ' . $e->getMessage());
                 continue;
@@ -127,5 +131,16 @@ class InstallRunner
         $this->output->OK("Packages from git dir are set as local repositories. Only foreign packages are installed via packagist.");
         // composer install
         // Place a default horde config file in the installation directory
+    }
+
+    private function developmentVersion(string $componentPath): string
+    {
+        $branch = $this->gitHelper->getCurrentBranch($componentPath);
+
+        if ($branch === '' || $branch === 'HEAD') {
+            throw new Exception('Could not determine a branch for ' . $componentPath);
+        }
+
+        return 'dev-' . $branch;
     }
 }

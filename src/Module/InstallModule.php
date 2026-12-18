@@ -19,8 +19,8 @@ use Horde\Components\Component;
 use Horde\Components\Dependencies;
 use Horde\Components\Composer\InstallationDirectory;
 use Horde\Components\Output;
-use Horde\Components\Release\BranchRoles;
 use Horde\Components\Runner\InstallRunner;
+use Horde\Components\Helper\Git;
 use Horde\Components\RuntimeContext\GitCheckoutDirectory;
 
 /**
@@ -195,7 +195,7 @@ class InstallModule extends Base
                 $gitCheckoutDir,
                 $installDir,
                 $output,
-                $this->dependencies->get(BranchRoles::class)
+                $this->dependencies->get(Git::class)
             );
             $runner->run();
 

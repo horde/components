@@ -19,7 +19,6 @@ namespace Horde\Components\Task\Composer;
 use Horde\Components\Helper\Composer;
 use Horde\Components\Helper\Git;
 use Horde\Components\Output;
-use Horde\Components\Release\BranchRoles;
 use Horde\Components\Task\AbstractTask;
 use Horde\Components\Task\Context;
 use Horde\Components\Task\Result;
@@ -93,8 +92,8 @@ class UpdateDependenciesTask extends AbstractTask
         // Load wrapper for array access to dependencies
         $wrapper = new WrapperHordeYml($componentPath);
 
-        $releaseBranch = BranchRoles::load()->releaseBranch();
-        $this->output->plain("Checking dependency versions in {$releaseBranch} branches...");
+        $branch = $this->gitHelper->getCurrentBranch($componentPath);
+        $this->output->plain("Checking dependency versions in {$branch} branches...");
         $this->output->plain('');
 
         // Collect changes across all dependency categories
@@ -115,7 +114,7 @@ class UpdateDependenciesTask extends AbstractTask
                     continue;
                 }
 
-                $update = $this->checkDependencyUpdate($packageName, $currentVersion, $checkoutDir);
+                $update = $this->checkDependencyUpdate($packageName, $currentVersion, $checkoutDir, $branch);
 
                 if ($update !== null) {
                     $item = [
@@ -191,10 +190,15 @@ class UpdateDependenciesTask extends AbstractTask
      * @param string $packageName Package name (e.g., horde/alarm)
      * @param string $currentVersion Current version constraint
      * @param string $checkoutDir Git checkout base directory
+     * @param string $branch Current component branch
      * @return array|null Update info or null if no update needed
      */
-    private function checkDependencyUpdate(string $packageName, string $currentVersion, string $checkoutDir): ?array
-    {
+    private function checkDependencyUpdate(
+        string $packageName,
+        string $currentVersion,
+        string $checkoutDir,
+        string $branch
+    ): ?array {
         // Extract component name: horde/alarm → alarm, horde/horde → base
         $componentName = substr($packageName, 6); // Remove 'horde/'
 
@@ -235,12 +239,11 @@ class UpdateDependenciesTask extends AbstractTask
             return null;
         }
 
-        // Only read dependency versions from a checkout on the release branch.
+        // Only read dependency versions from a checkout on the same branch.
         try {
-            $releaseBranch = BranchRoles::load()->releaseBranch();
-            $branch = $this->gitHelper->getCurrentBranch($componentPath);
-            if ($branch !== $releaseBranch) {
-                $this->output->warn("  {$packageName}: Not on {$releaseBranch} (on: {$branch})");
+            $dependencyBranch = $this->gitHelper->getCurrentBranch($componentPath);
+            if ($dependencyBranch !== $branch) {
+                $this->output->warn("  {$packageName}: Not on {$branch} (on: {$dependencyBranch})");
                 return null;
             }
         } catch (Exception $e) {

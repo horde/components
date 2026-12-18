@@ -17,7 +17,6 @@ namespace Horde\Components\Helper;
 require_once __DIR__ . '/../Polyfill/mb_ucfirst.php';
 
 use Horde\Components\Exception;
-use Horde\Components\Release\BranchRoles;
 use Horde\Components\Wrapper\HordeYml as WrapperHordeYml;
 use RuntimeException;
 use Horde\Components\Component\Task\SystemCallResult;
@@ -65,7 +64,7 @@ class Composer
     protected $_gitRepoBase = '';
 
     /**
-     * Shell executor for running commands (always executes, no pretend mode)
+     * Shell executor for running commands (always executes)
      */
     private Shell $shell;
 
@@ -239,8 +238,10 @@ class Composer
         }
         $gitHelper = new Git();
         $branch = $gitHelper->getCurrentBranch(dirname($package->getFullPath()));
-        // branch alias: only the release branch gets a dev- branch alias.
-        if ($branch === BranchRoles::load()->releaseBranch()) {
+        // Every branch checked out needs a Composer identity. The semver alias
+        // lets branch constraints and normal package constraints resolve the
+        // same local checkout.
+        if ($branch !== '' && $branch !== 'HEAD') {
             if (empty($composerDefinition->extra)) {
                 $composerDefinition->extra = new stdClass();
             }
@@ -270,7 +271,7 @@ class Composer
             $composerDefinition->extra = json_decode(json_encode($mergedExtra));
         }
 
-        // Vendor assets: write horde-vendor-assets to extra after validating
+        // Vendor assets: Write horde-vendor-assets to extra after validating
         $vendorAssets = $package->getHordeYmlFile()->getVendorAssets();
         if ($vendorAssets !== []) {
             // Collect declared composer dependencies for validation
