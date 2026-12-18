@@ -18,6 +18,7 @@ namespace Horde\Components\Module;
 use Horde\Argv\IndentedHelpFormatter;
 use Horde\Components\Component;
 use Horde\Components\Components;
+use Horde\Components\Exception;
 use Horde\Cli\Modular\ModularCli;
 use Horde\Components\Cli\ArgvParserBuilder;
 use Horde\Util\HordeString;
@@ -127,11 +128,12 @@ class Help extends Base
     {
         $formatter = new IndentedHelpFormatter();
         $modular = $this->dependencies->get(ModularCli::class);
-        $module = null;
+        $matchedModule = null;
         $help = '';
         foreach ($modular->getModules() as $module) {
             $element = $module;
             if (in_array($action, $element->getActions())) {
+                $matchedModule = $element;
                 $title = "ACTION \"" . $action . "\"";
                 $sub = str_repeat('-', mb_strlen($title));
                 $help = "\n"
@@ -146,7 +148,10 @@ class Help extends Base
                 break;
             }
         }
-        $parser = (new ArgvParserBuilder())->withGlobalOptions()->withModuleOptions($module)->build();
+        if ($matchedModule === null) {
+            throw new Exception("Unknown help action: {$action}", 2);
+        }
+        $parser = (new ArgvParserBuilder())->withGlobalOptions()->withModuleOptions($matchedModule)->build();
         $output = $this->dependencies->getOutput();
         $output->help($help);
         foreach ($parser->optionGroups as $group) {
@@ -181,16 +186,28 @@ class Help extends Base
         echo "    horde-components {$green}help{$reset} <command>\n\n";
 
         echo "SINGLE COMPONENT COMMANDS:\n";
+        echo "    {$green}branches{$reset}                   Validate branch roles\n";
+        echo "    {$green}deps{$reset}                      List component dependencies\n";
         echo "    {$green}release{$reset} <h6|h5>           Release a component\n";
         echo "    {$green}ci{$reset} <subcommand>           Manage continuous integration\n";
         echo "    {$green}qc{$reset}                        Run quality checks\n";
         echo "    {$green}version{$reset}                   Show or update component version\n";
         echo "    {$green}changed{$reset}                   Generate changelog entries\n";
-        echo "    {$green}pr{$reset}|{$green}pullrequest{$reset}            Create or manage pull requests\n\n";
+        echo "    {$green}conventionalcommit{$reset}        Summarize conventional commits\n";
+        echo "    {$green}pr{$reset}|{$green}pullrequest{$reset}            Create or manage pull requests\n";
+        echo "    {$green}composer{$reset}                  Manage component composer.json\n";
+        echo "    {$green}phar{$reset}                      Build and upload PHAR archives\n\n";
 
         echo "MULTI-REPOSITORY COMMANDS:\n";
         echo "    {$green}github-clone-org{$reset}          Clone all repositories from GitHub organization\n";
-        echo "    {$green}git sync{$reset}                  Fetch, rebase and analyze repositories\n\n";
+        echo "    {$green}git sync{$reset}                  Fetch, rebase and analyze repositories\n";
+        echo "    {$green}git needs-release{$reset}          Find repositories needing a release\n";
+        echo "    {$green}git fetch{$reset}                 Fetch repository metadata\n";
+        echo "    {$green}git checkout{$reset}              Checkout a branch\n";
+        echo "    {$green}git clone{$reset}                 Clone a component\n";
+        echo "    {$green}git branch{$reset}                Update a branch from another branch\n";
+        echo "    {$green}git tag{$reset}                   Tag a branch\n";
+        echo "    {$green}git push{$reset}                  Push a component\n\n";
 
         echo "SETUP & CONFIGURATION:\n";
         echo "    {$green}config{$reset}                    Configure horde-components\n";
@@ -199,12 +216,32 @@ class Help extends Base
         echo "    {$green}install{$reset}                   Install component dependencies\n";
         echo "    {$green}database{$reset}|{$green}db{$reset}              Set up test database\n\n";
 
+        echo "WEBSITE GENERATION:\n";
+        echo "    {$green}web{$reset}                       Build both websites (same as web all)\n";
+        echo "    {$green}web dev{$reset}                   Build dev.horde.org only\n";
+        echo "    {$green}web www{$reset}                   Build www.horde.org only\n";
+        echo "    {$green}web catalog{$reset}               Update the component catalog from GitHub\n\n";
+        echo "    Dev site switches:\n";
+        echo "      --web-input DIR              Webhook JSON input directory\n";
+        echo "      --web-output DIR             dev.horde.org output directory (required)\n";
+        echo "      --web-templates DIR          dev.horde.org templates directory\n";
+        echo "      --web-assets DIR             dev.horde.org assets directory\n";
+        echo "      --web-components FILE        Component catalog JSON file\n";
+        echo "      --web-redirects FILE         dev.horde.org redirects JSON file\n";
+        echo "    www site switches:\n";
+        echo "      --www-output DIR             www.horde.org output directory (required)\n";
+        echo "      --www-templates DIR          www.horde.org templates directory\n";
+        echo "      --www-assets DIR             www.horde.org assets directory\n";
+        echo "      --www-components FILE        www.horde.org component catalog JSON\n";
+        echo "      --www-redirects FILE         www.horde.org redirects JSON file\n";
+        echo "    Shared/catalog switches:\n";
+        echo "      --web-org ORG                GitHub organization (default: horde)\n";
+        echo "      --web-git-dir DIR            Local checkout root\n";
+        echo "      --web-token TOKEN            GitHub API token (or GITHUB_TOKEN)\n\n";
+
         echo "OTHER COMMANDS:\n";
-        echo "    {$green}composer{$reset}                  Manage composer.json\n";
-        echo "    {$green}git{$reset}                       Git operations (clone, fetch, branch, tag, push)\n";
         echo "    {$green}package{$reset}                   Build packages\n";
-        echo "    {$green}phar{$reset}                      Build and upload PHAR archives\n";
-        echo "    {$green}web{$reset}                       Start development web server\n\n";
+        echo "\n";
 
         echo "HELP:\n";
         echo "    {$green}horde-components help{$reset}              List all commands with descriptions\n";
@@ -226,11 +263,12 @@ class Help extends Base
         $categories = [
             'RELEASE & VERSIONING' => ['release', 'version', 'changed'],
             'CI & TESTING' => ['ci', 'database', 'qc'],
+            'BRANCHES & DEPENDENCIES' => ['branches', 'deps', 'conventionalcommit'],
             'MULTI-REPOSITORY OPERATIONS' => ['github-clone-org', 'git'],
-            'GITHUB INTEGRATION' => ['pullrequest'],
+            'GITHUB INTEGRATION' => ['pullrequest', 'pr'],
             'PROJECT SETUP' => ['init', 'install', 'config', 'status'],
             'BUILD & PACKAGING' => ['composer', 'package', 'phar'],
-            'UTILITIES' => ['web'],
+            'WEBSITE GENERATION' => ['web'],
         ];
 
         // Build module lookup by action
