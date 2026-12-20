@@ -77,6 +77,30 @@ class DatabaseModule extends Base
                     'help'   => 'Automatically generate random password (skip prompt)',
                 ]
             ),
+            new Option('--db-name', [
+                'action' => 'store',
+                'help' => 'Database name for configure',
+            ]),
+            new Option('--db-host', [
+                'action' => 'store',
+                'help' => 'Database host for configure',
+            ]),
+            new Option('--db-port', [
+                'action' => 'store',
+                'help' => 'Database port for configure',
+            ]),
+            new Option('--db-prefix', [
+                'action' => 'store',
+                'help' => 'Table prefix for configure',
+            ]),
+            new Option('--db-path', [
+                'action' => 'store',
+                'help' => 'SQLite database path for configure',
+            ]),
+            new Option('--non-interactive', [
+                'action' => 'store_true',
+                'help' => 'Configure the database without prompts',
+            ]),
         ];
     }
 
@@ -164,6 +188,11 @@ class DatabaseModule extends Base
                     database.port      Port (not for SQLite)
                     database.prefix    Table prefix for test tables
                     database.path      File path (SQLite only)
+
+                Configure non-interactively with --db-type and the relevant
+                --db-name, --db-host, --db-port, --db-prefix, or --db-path
+                options. Add --non-interactive to reject missing values rather
+                than prompting.
 
                 User credentials (three levels):
                     database.user.admin.username       Admin user (full privileges)

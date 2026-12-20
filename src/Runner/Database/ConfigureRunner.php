@@ -75,6 +75,10 @@ class ConfigureRunner
         // Get database type from option or prompt
         $type = $this->getDatabaseType($options);
 
+        if ($this->isNonInteractive($options)) {
+            return $this->configureFromOptions($type, $options);
+        }
+
         // Prompt for parameters based on type
         $result = ($type === 'sqlite')
             ? $this->configureSqlite()
@@ -87,6 +91,79 @@ class ConfigureRunner
         }
 
         return $result;
+    }
+
+    private function isNonInteractive(array $options): bool
+    {
+        return !empty($options['non_interactive'])
+            || isset(
+                $options['db_name'],
+                $options['db_host'],
+                $options['db_port'],
+                $options['db_prefix'],
+                $options['db_path'],
+            );
+    }
+
+    private function configureFromOptions(string $type, array $options): int
+    {
+        $prefix = "database.{$type}.";
+        $name = $this->optionOrDefault($options, 'db_name', $prefix . 'name', 'horde_ci');
+        $tablePrefix = $this->optionOrDefault($options, 'db_prefix', $prefix . 'prefix', 'test_components_');
+
+        if ($name === '' || $tablePrefix === '') {
+            $this->output->fail('--db-name and --db-prefix must not be empty');
+            return 1;
+        }
+
+        $this->config->setSetting($prefix . 'name', $name);
+        $this->config->setSetting($prefix . 'prefix', $tablePrefix);
+
+        if ($type === 'sqlite') {
+            $path = $this->optionOrDefault(
+                $options,
+                'db_path',
+                $prefix . 'path',
+                getcwd() . '/build/' . $name . '.sqlite',
+            );
+            $dir = dirname($path);
+            if (!is_dir($dir) && !mkdir($dir, 0o755, true)) {
+                $this->output->fail("Failed to create directory: {$dir}");
+                return 1;
+            }
+            $this->config->setSetting($prefix . 'path', $path);
+        } else {
+            $host = $this->optionOrDefault($options, 'db_host', $prefix . 'host', 'localhost');
+            $port = $this->optionOrDefault(
+                $options,
+                'db_port',
+                $prefix . 'port',
+                $type === 'mysql' ? '3306' : '5432',
+            );
+            if ($host === '' || !ctype_digit($port)) {
+                $this->output->fail('Database host must not be empty and port must be numeric');
+                return 1;
+            }
+            $this->config->setSetting($prefix . 'host', $host);
+            $this->config->setSetting($prefix . 'port', $port);
+        }
+
+        $this->config->writeToDisk();
+        $this->output->ok("{$type} configuration saved");
+        $this->showSavedConfig($type);
+
+        return $this->testConnection($type);
+    }
+
+    private function optionOrDefault(array $options, string $option, string $setting, string $default): string
+    {
+        if (isset($options[$option])) {
+            return trim((string) $options[$option]);
+        }
+        if ($this->config->hasSetting($setting)) {
+            return trim((string) $this->config->getSetting($setting));
+        }
+        return $default;
     }
 
     /**

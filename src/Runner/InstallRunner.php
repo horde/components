@@ -12,6 +12,7 @@ use Horde\Components\RuntimeContext\GitCheckoutDirectory;
 use Horde\Components\Output;
 use Horde\Components\Wrapper\HordeYml;
 use Horde\Composer\RecursiveCopy;
+use Horde\Components\Helper\Composer;
 use stdClass;
 use Exception;
 
@@ -24,13 +25,13 @@ class InstallRunner
         private readonly Git $gitHelper,
     ) {}
 
-    public function run()
+    public function run(bool $runComposer = false): bool
     {
         $baseComponent = 'horde/bundle';
         if (!$this->gitCheckoutDirectory->exists() || $this->gitCheckoutDirectory->getGitDirs()->count() == 0) {
             $this->output->warn("The developer checkout directory is missing or empty: " . $this->gitCheckoutDirectory);
             $this->output->help("Run horde-components github-clone-org");
-            return;
+            return false;
         }
         $baseComponentGitDir = $this->gitCheckoutDirectory->getGitDir($baseComponent);
         $targetVersion = $this->developmentVersion((string) $baseComponentGitDir);
@@ -41,7 +42,7 @@ class InstallRunner
                 $this->output->ok("Created installation directory: " . $this->installationDirectory);
             } else {
                 $this->output->fail("Could not create installation directory: " . $this->installationDirectory);
-                return;
+                return false;
             }
         }
         $this->output->OK("Using Web Tree Directory: " . $this->installationDirectory);
@@ -101,7 +102,7 @@ class InstallRunner
             $composerJson = $this->installationDirectory->getComposerJson();
         } catch (Exception $e) {
             $this->output->fail('Could not read composer.json file from installation directory: ' . $this->installationDirectory);
-            return;
+            return false;
         }
 
         // Merge bundle's baseline sections into existing file (noop for fresh installs)
@@ -129,8 +130,64 @@ class InstallRunner
         $composerJson->setPreferStable()->setMinimumStability('dev');
         $composerJson->writeFile($this->installationDirectory->getComposerJsonPath());
         $this->output->OK("Packages from git dir are set as local repositories. Only foreign packages are installed via packagist.");
-        // composer install
-        // Place a default horde config file in the installation directory
+        if (!$runComposer) {
+            $this->output->info('Run composer install in the installation directory.');
+            return true;
+        }
+
+        $composer = new Composer();
+        try {
+            $composerBin = $composer->detectComposerBin();
+        } catch (Exception $e) {
+            $this->output->fail('Composer is required for --composer: ' . $e->getMessage());
+            return false;
+        }
+
+        $this->output->info('Running composer install...');
+        $output = [];
+        $returnCode = 0;
+        exec(
+            'cd ' . escapeshellarg((string) $this->installationDirectory)
+            . ' && ' . escapeshellarg($composerBin) . ' install --no-interaction 2>&1',
+            $output,
+            $returnCode
+        );
+        foreach ($output as $line) {
+            $this->output->plain($line);
+        }
+        if ($returnCode !== 0) {
+            $this->output->fail("Composer install failed with exit code {$returnCode}.");
+            return false;
+        }
+
+        $this->output->ok('Composer install completed');
+        $this->reportRuntimeState();
+        return true;
+    }
+
+    private function reportRuntimeState(): void
+    {
+        $installDir = (string) $this->installationDirectory;
+        $checks = [
+            'vendor/autoload.php' => is_file($installDir . '/vendor/autoload.php'),
+            'var/config' => is_dir($installDir . '/var/config'),
+            'web' => is_dir($installDir . '/web'),
+        ];
+        foreach ($checks as $path => $available) {
+            if ($available) {
+                $this->output->ok("Runtime path available: {$path}");
+            } else {
+                $this->output->warn("Runtime path missing: {$path}");
+            }
+        }
+
+        $installed = $installDir . '/vendor/composer/installed.php';
+        if (is_file($installed)) {
+            $packages = require $installed;
+            if (is_array($packages['versions'] ?? null)) {
+                $this->output->info('Installed Composer packages: ' . count($packages['versions']));
+            }
+        }
     }
 
     private function developmentVersion(string $componentPath): string

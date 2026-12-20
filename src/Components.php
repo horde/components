@@ -84,6 +84,8 @@ class Components
      */
     public static function main(array $parameters = []): void
     {
+        self::ensureAccessibleWorkingDirectory();
+
         // Setup the event system
         $provider = new SimpleListenerProvider();
         $dispatcher = new EventDispatcher($provider);
@@ -93,6 +95,20 @@ class Components
         $injector->setInstance(ListenerProviderInterface::class, $provider);
         $injector->setInstance(ArgvWrapper::class, ArgvWrapper::fromGlobal());
         $app = new Components($injector, $parameters);
+    }
+
+    private static function ensureAccessibleWorkingDirectory(): void
+    {
+        $cwd = getcwd();
+        if ($cwd !== false && is_dir($cwd) && is_readable($cwd)) {
+            return;
+        }
+
+        $fallback = getenv('HOME');
+        if (!is_string($fallback) || !is_dir($fallback) || !is_readable($fallback)) {
+            $fallback = '/tmp';
+        }
+        @chdir($fallback);
     }
 
     public function __construct(Injector $injector, $parameters)

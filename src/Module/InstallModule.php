@@ -22,6 +22,7 @@ use Horde\Components\Output;
 use Horde\Components\Runner\InstallRunner;
 use Horde\Components\Helper\Git;
 use Horde\Components\RuntimeContext\GitCheckoutDirectory;
+use Horde\Argv\Option;
 
 /**
  * InstallModule:: Setup a horde installation from a git checkout
@@ -50,7 +51,16 @@ class InstallModule extends Base
 
     public function getOptionGroupOptions(): array
     {
-        return [];
+        return [
+            new Option(
+                '',
+                '--composer',
+                [
+                    'action' => 'store_true',
+                    'help' => 'Run composer install and verify the runtime after preparing the web tree',
+                ]
+            ),
+        ];
     }
 
     /**
@@ -79,7 +89,7 @@ class InstallModule extends Base
             3. Setting up the installation directory ready for composer install
 
             USAGE:
-                horde-components install
+                horde-components install [--composer]
 
             CONFIGURATION:
                 This command uses two configuration settings:
@@ -106,6 +116,7 @@ class InstallModule extends Base
                 2. Adds all Horde components as composer path repositories
                 3. Configures composer to prefer stable packages
                 4. You then run: composer install (in the installation directory)
+                   --composer switch invokes composer for you automatically
 
             EXAMPLE:
                 # Set up directories
@@ -116,11 +127,7 @@ class InstallModule extends Base
                 horde-components github clone-org horde
 
                 # Install Horde
-                horde-components install
-
-                # Complete the installation
-                cd /srv/www/horde-dev
-                composer install
+                horde-components install --composer
 
             SEE ALSO:
                 horde-components github clone-org    Clone all Horde repositories
@@ -167,7 +174,9 @@ class InstallModule extends Base
      */
     public function getContextOptionHelp(): array
     {
-        return [];
+        return [
+            '--composer' => 'Run composer install and verify the runtime after preparing the web tree',
+        ];
     }
 
     /**
@@ -197,7 +206,7 @@ class InstallModule extends Base
                 $output,
                 $this->dependencies->get(Git::class)
             );
-            $runner->run();
+            $runner->run(!empty($options['composer']));
 
             return true;
         }
