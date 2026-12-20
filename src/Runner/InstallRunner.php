@@ -33,7 +33,7 @@ class InstallRunner
             return;
         }
         $baseComponentGitDir = $this->gitCheckoutDirectory->getGitDir($baseComponent);
-        $targetVersion = $this->developmentVersion($baseComponentGitDir);
+        $targetVersion = $this->developmentVersion((string) $baseComponentGitDir);
         $this->output->OK("Using Git Checkout Directory: " . $this->gitCheckoutDirectory);
         if (!$this->installationDirectory->exists()) {
             $this->output->info("Installation directory is missing: " . $this->installationDirectory);
@@ -117,7 +117,7 @@ class InstallRunner
             try {
                 $pathRepositoryOptions = [
                     'versions' => [
-                        $hordeYml->getComposerName() => $this->developmentVersion(dirname((string) $hordeYmlDir)),
+                        $hordeYml->getComposerName() => $this->developmentVersion((string) $hordeYmlDir),
                     ],
                 ];
             } catch (Exception $e) {
