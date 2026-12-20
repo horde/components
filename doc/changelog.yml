@@ -1,4 +1,18 @@
 ---
+1.0.0-RC21:
+  api: 1.0.0-RC21
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-20
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: |-
+    fix: don't dirname an already resolved HordeYmlDIr
+    docs: Update help/usage screens
+    feat: make git sync-all a synonym for git sync --all
+    feat: Maintain branch aliases on feature branches
 1.0.0-RC20:
   api: 1.0.0-RC20
   state:
