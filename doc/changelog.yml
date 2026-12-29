@@ -1,4 +1,14 @@
 ---
+1.0.0-RC23:
+  api: 1.0.0-RC23
+  state:
+    release: RC
+    api: RC
+  date: 2026-12-29
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'feat: Explicit opt-out handling for transitive horde-installer-plugin dependency in CI'
 1.0.0-RC22:
   api: 1.0.0-RC22
   state:
