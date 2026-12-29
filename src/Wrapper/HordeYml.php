@@ -215,14 +215,14 @@ class HordeYml extends ArrayObject implements Wrapper, Stringable
     /**
      * Get allowed Composer plugins
      *
-     * Components-specific logic: auto-adds horde-installer-plugin for components/applications
-     * AND for any package whose `.horde.yml` carries a
-     * `ci-platform-flags.needs_installer_plugin: true` marker. The
-     * marker is written by `horde-components deps --platform` when the
-     * resolved transitive dep tree contains a horde-library, a
-     * horde-application, or any direct require on
-     * horde/horde-installer-plugin. Without the auto-add, composer 2.2+
-     * silently disables the plugin and the install ends up wired wrong.
+     * Components-specific logic: 
+     * 
+     * auto-adds horde-installer-plugin for components/applications
+     * AND applies the `ci-platform-flags.needs_installer_plugin` marker
+     * from `.horde.yml`. 
+     * 
+     * A true marker enables the plugin. An explicit
+     * false marker disables it. 
      *
      * @return array|object Allowed plugins
      */
@@ -238,21 +238,24 @@ class HordeYml extends ArrayObject implements Wrapper, Stringable
             }
         }
 
-        // ci-platform-flags marker: any library that transitively pulls
-        // horde/horde-installer-plugin (via a horde-library or
-        // horde-application dep) needs to opt the plugin in explicitly
-        // for composer 2.2+. The deps --platform pipeline computes the
-        // marker; we honour it here regardless of the component's own
-        // type.
+        // Honour the ci-platform-flags marker regardless of the
+        // component's own type. The .horde.yml file can explicitly opt
+        // the installer plugin in or out for transitive dependencies, overriding default behavior.
         $flags = $this->hordeYmlFile->get('ci-platform-flags');
-        $needsPlugin = false;
+        $needsPlugin = null;
         if (is_object($flags)) {
-            $needsPlugin = !empty($flags->needs_installer_plugin);
+            if (isset($flags->needs_installer_plugin)) {
+                $needsPlugin = (bool) $flags->needs_installer_plugin;
+            }
         } elseif (is_array($flags)) {
-            $needsPlugin = !empty($flags['needs_installer_plugin']);
+            if (array_key_exists('needs_installer_plugin', $flags)) {
+                $needsPlugin = (bool) $flags['needs_installer_plugin'];
+            }
         }
-        if ($needsPlugin && !array_key_exists('horde/horde-installer-plugin', $allowedPlugins)) {
-            $allowedPlugins['horde/horde-installer-plugin'] = true;
+        if ($needsPlugin !== null
+            && !array_key_exists('horde/horde-installer-plugin', $allowedPlugins)
+        ) {
+            $allowedPlugins['horde/horde-installer-plugin'] = $needsPlugin;
         }
 
         return (object) $allowedPlugins;

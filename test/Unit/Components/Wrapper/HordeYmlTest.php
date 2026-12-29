@@ -156,12 +156,13 @@ class HordeYmlTest extends TestCase
     }
 
     /**
-     * The marker explicitly set to false leaves the library plugin
-     * allow-list untouched. The deps --platform pipeline writes
-     * needs_installer_plugin: false when no transitive trigger is
-     * detected; this case should NOT cause the plugin to be auto-allowed.
+     * If the marker is explicitly set to false:
+     * 
+     * Disables the plugin in the
+     * generated Composer root. This prevents Composer from blocking a
+     * transitive installer plugin that the component does not need.
      */
-    public function testLibraryWithMarkerFalseDoesNotAutoAllow(): void
+    public function testLibraryWithMarkerFalseDisablesInstallerPlugin(): void
     {
         $this->writeHordeYml(<<<'YAML'
             ---
@@ -180,7 +181,8 @@ class HordeYmlTest extends TestCase
 
         $wrapper = new HordeYml($this->tmpDir);
         $plugins = (array) $wrapper->getAllowedPlugins();
-        $this->assertArrayNotHasKey('horde/horde-installer-plugin', $plugins);
+        $this->assertArrayHasKey('horde/horde-installer-plugin', $plugins);
+        $this->assertFalse($plugins['horde/horde-installer-plugin']);
     }
 
     private function writeHordeYml(string $yaml): void
