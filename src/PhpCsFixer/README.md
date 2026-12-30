@@ -11,7 +11,7 @@ This directory contains custom PHP CS Fixer rules for the Horde Components tool.
 **Purpose:** Removes legacy "PHP Version X" comments from docblocks.
 
 **What it does:**
-- Identifies lines containing "PHP Version 5", "PHP Version 7", or "PHP Version 8"
+- Identifies lines containing "PHP Version 5", "PHP Version 7" or "PHP Version 8"
 - Removes the entire line from file-level and class-level docblocks
 - Also removes the empty line that follows (if present)
 - Preserves all other docblock content
@@ -40,34 +40,21 @@ After:
  */
 ```
 
-### UpdateCopyrightYearFixer
+### FileLevelDocBlockFixer
 
-**Rule name:** `Horde/update_copyright_year`
+**Rule name:** `Horde/file_level_docblock`
 
-**Purpose:** Updates copyright year ranges to include the current year dynamically.
+**Purpose:** Normalizes file level copyright notices and creates missing file-level docblocks.
 
 **What it does:**
-- Detects copyright statements in docblocks
-- Updates single year (e.g., "Copyright 2025") to range ending with current year ("Copyright 2025-2026")
-- Updates year ranges (e.g., "Copyright 2020-2024") to end with current year ("Copyright 2020-2026")
-- Uses `date('Y')` to determine current year dynamically (no hardcoded years)
-- Does not modify copyright statements already ending with current year
+- Updates copyright ranges to end in the current year
+- Changes `Horde LLC` copyright attribution to `The Horde Project`. Other copyright lines are kept.
+- Rewrites `http://www.horde.org` URLs in file-level docblocks to HTTPS
+- Creates a file level docblock for files containing a class, interface or trait
+  when one is missing. It uses the file's first commit year and the target
+  component's `.horde.yml` author and license
 
 **Examples:**
-
-Before:
-```php
-/**
- * Copyright 2025 The Horde Project
- */
-```
-
-After (in 2026):
-```php
-/**
- * Copyright 2025-2026 The Horde Project
- */
-```
 
 Before:
 ```php
@@ -79,7 +66,7 @@ Before:
 After (in 2026):
 ```php
 /**
- * Copyright 2020-2026 Horde LLC (http://www.horde.org/)
+ * Copyright 2020-2026 The Horde Project (https://www.horde.org/)
  */
 ```
 
@@ -105,13 +92,13 @@ The custom fixers are configured in `.php-cs-fixer.dist.php`:
 ```php
 // Load custom fixers
 require_once __DIR__ . '/src/PhpCsFixer/RemovePhpVersionCommentFixer.php';
-require_once __DIR__ . '/src/PhpCsFixer/UpdateCopyrightYearFixer.php';
+require_once __DIR__ . '/src/PhpCsFixer/FileLevelDocBlockFixer.php';
 
 $config = (new PhpCsFixer\Config())
     ->setRules([
         // ... other rules
         'Horde/remove_php_version_comment' => true,
-        'Horde/update_copyright_year' => true,
+        'Horde/file_level_docblock' => true,
     ])
     ->setFinder($finder)
 ;
@@ -119,7 +106,7 @@ $config = (new PhpCsFixer\Config())
 // Register custom fixers
 $config->registerCustomFixers([
     new \Horde\Components\PhpCsFixer\RemovePhpVersionCommentFixer(),
-    new \Horde\Components\PhpCsFixer\UpdateCopyrightYearFixer(),
+    new \Horde\Components\PhpCsFixer\FileLevelDocBlockFixer(),
 ]);
 ```
 
@@ -134,9 +121,9 @@ The `lib/` directory is **excluded** as it contains legacy PSR-0 code that will 
 ## Priority
 
 - `RemovePhpVersionCommentFixer` runs with priority 10 (before most fixers)
-- `UpdateCopyrightYearFixer` runs with priority 5 (after RemovePhpVersionCommentFixer)
+- `FileLevelDocBlockFixer` runs with priority 5 (after RemovePhpVersionCommentFixer)
 
-This ensures PHP Version comments are removed before copyright years are updated.
+This ensures PHP Version comments are removed before file-level docblocks are normalized.
 
 ## Extending to Other Components
 

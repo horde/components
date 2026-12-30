@@ -2,7 +2,7 @@
 
 // Load custom fixers
 require_once __DIR__ . '/src/PhpCsFixer/RemovePhpVersionCommentFixer.php';
-require_once __DIR__ . '/src/PhpCsFixer/UpdateCopyrightYearFixer.php';
+require_once __DIR__ . '/src/PhpCsFixer/FileLevelDocBlockFixer.php';
 require_once __DIR__ . '/src/PhpCsFixer/MarkDeprecatedHordeCallsFixer.php';
 require_once __DIR__ . '/src/PhpCsFixer/RewriteHordeUtilToPsr4Fixer.php';
 require_once __DIR__ . '/src/PhpCsFixer/RewriteHordeToPsr4Fixer.php';
@@ -36,7 +36,7 @@ $config = (new PhpCsFixer\Config())
             'import_functions' => true,
         ],
         'Horde/remove_php_version_comment' => true,
-        'Horde/update_copyright_year' => true,
+        'Horde/file_level_docblock' => true,
         'Horde/mark_deprecated_horde_calls' => true,
         'Horde/rewrite_horde_util_to_psr4' => false, // RISKY - disabled by default
         'Horde/rewrite_horde_to_psr4' => false, // RISKY - disabled by default
@@ -47,7 +47,7 @@ $config = (new PhpCsFixer\Config())
 // Register custom fixers
 $config->registerCustomFixers([
     new \Horde\Components\PhpCsFixer\RemovePhpVersionCommentFixer(),
-    new \Horde\Components\PhpCsFixer\UpdateCopyrightYearFixer(),
+    new \Horde\Components\PhpCsFixer\FileLevelDocBlockFixer(),
     new \Horde\Components\PhpCsFixer\MarkDeprecatedHordeCallsFixer(),
     new \Horde\Components\PhpCsFixer\RewriteHordeUtilToPsr4Fixer(),
     new \Horde\Components\PhpCsFixer\RewriteHordeToPsr4Fixer(),

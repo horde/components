@@ -90,7 +90,7 @@ class Foo {
 
     public function getPriority(): int
     {
-        // Run after RemovePhpVersionCommentFixer (10), before UpdateCopyrightYearFixer (5)
+        // Run after RemovePhpVersionCommentFixer (10), before FileLevelDocBlockFixer (5)
         return 15;
     }
 

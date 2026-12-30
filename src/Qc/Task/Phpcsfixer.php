@@ -728,7 +728,7 @@ class Phpcsfixer extends Base
         // Extract custom fixers
         $fixerFiles = [
             'RemovePhpVersionCommentFixer.php',
-            'UpdateCopyrightYearFixer.php',
+            'FileLevelDocBlockFixer.php',
             'MarkDeprecatedHordeCallsFixer.php',
             'RewriteHordeUtilToPsr4Fixer.php',
             'RewriteHordeToPsr4Fixer.php',
